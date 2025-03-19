@@ -3,7 +3,9 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"log"
 	"net"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -71,4 +73,27 @@ func IsValidDirectoryName(name string) (bool, error) {
 	}
 
 	return true, nil
+}
+
+// Create a new empty directory with a given name
+func CreateDir(dirFlag string) {
+	// Check if the directory exists
+	_, err := os.Stat(dirFlag)
+	if err != nil {
+		if os.IsNotExist(err) {
+			log.Printf("Directory `%v` does not exist. Creating a new directory `%v`\n", dirFlag, dirFlag)
+		} else {
+			log.Fatalf("Error: failed to check directory status: %v", err) // Handle unexpected errors
+		}
+	} else {
+		// Remove directory if it already exists
+		if err := os.RemoveAll(dirFlag); err != nil {
+			log.Fatalf("Error: failed to remove existing directory: %v", err)
+		}
+	}
+
+	// Create the directory
+	if err := os.Mkdir(dirFlag, 0o766); err != nil {
+		log.Fatalf("Error: failed to create directory: %v", err)
+	}
 }

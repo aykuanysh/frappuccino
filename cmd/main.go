@@ -20,4 +20,5 @@ func main() {
 		os.Exit(0)
 	}
 
+	utils.CreateDir(dir)
 }
