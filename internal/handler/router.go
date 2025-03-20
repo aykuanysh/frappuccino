@@ -24,6 +24,8 @@ func RegisterRoutes(mux *http.ServeMux) {
 			GetOrderByIDHandler(w, r)
 		case http.MethodPut:
 			UpdateOrderHandler(w, r)
+		case http.MethodDelete:
+			DeleteOrderHandler(w, r)
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}

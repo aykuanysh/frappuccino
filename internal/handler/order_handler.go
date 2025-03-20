@@ -23,7 +23,7 @@ func CreateOrderHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := service.OrderServiceInstance.CreateOrder(&order) // ← временно, будет глобальный сервис
+	err := service.OrderServiceInstance.CreateOrder(&order)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to create order: %v", err), http.StatusInternalServerError)
 		return
@@ -57,7 +57,6 @@ func GetOrderByIDHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Парсим ID из URL
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 3 || pathParts[2] == "" {
 		http.Error(w, "Order ID is required", http.StatusBadRequest)
@@ -82,7 +81,6 @@ func UpdateOrderHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Получение ID заказа из URL
 	pathParts := strings.Split(r.URL.Path, "/")
 	if len(pathParts) < 3 || pathParts[2] == "" {
 		http.Error(w, "Order ID is required", http.StatusBadRequest)
@@ -106,4 +104,28 @@ func UpdateOrderHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "Order %s updated successfully", orderID)
+}
+
+// DeleteOrderHandler handles DELETE /orders/{id}
+func DeleteOrderHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 3 || pathParts[2] == "" {
+		http.Error(w, "Order ID is required", http.StatusBadRequest)
+		return
+	}
+	orderID := pathParts[2]
+
+	err := service.OrderServiceInstance.DeleteOrder(orderID)
+	if err != nil {
+		http.Error(w, "Failed to delete order: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Order %s deleted successfully", orderID)
 }

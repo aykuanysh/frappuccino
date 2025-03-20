@@ -25,3 +25,7 @@ func (s *OrderService) GetOrderByID(id string) (*models.Order, error) {
 func (s *OrderService) UpdateOrder(id string, updatedOrder *models.Order) error {
 	return nil
 }
+
+func (s *OrderService) DeleteOrder(id string) error {
+	return nil
+}
