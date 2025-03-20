@@ -1,3 +1,11 @@
-.idea/
+# Binaries
 hot-coffee
+
+# JSON data files
 data/
+
+# Logs
+.log
+
+# IDE files
+.idea/
