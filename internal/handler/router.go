@@ -18,7 +18,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/inventory", HandleInventory)              // GET, POST
 	mux.HandleFunc("/inventory/{id}", HandleInventoryItemByID) // GET, PUT, DELETE
 
-	// Отчеты
-	mux.HandleFunc("/reports/total-sales", HandleTotalSales)
-	mux.HandleFunc("/reports/popular-items", HandlePopularItems)
+	// // Отчеты
+	// mux.HandleFunc("/reports/total-sales", HandleTotalSales)
+	// mux.HandleFunc("/reports/popular-items", HandlePopularItems)
 }
