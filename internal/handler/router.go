@@ -7,8 +7,18 @@ import (
 // RegisterRoutes регистрирует все маршруты API
 func RegisterRoutes(mux *http.ServeMux) {
 	// Заказы
-	mux.HandleFunc("/orders", CreateOrderHandler) // временно только POST
-	mux.HandleFunc("/orders/", HandleOrderByID)   // GET, PUT, DELETE, POST /close
+	mux.HandleFunc("/orders", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost:
+			CreateOrderHandler(w, r)
+		case http.MethodGet:
+			GetAllOrdersHandler(w, r)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+
+	mux.HandleFunc("/orders/", HandleOrderByID) // GET, PUT, DELETE, POST /close
 
 	// Меню
 	mux.HandleFunc("/menu", HandleMenu)          // GET, POST

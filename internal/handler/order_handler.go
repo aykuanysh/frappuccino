@@ -32,6 +32,23 @@ func CreateOrderHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(order)
 }
 
+// GetAllOrdersHandler handles GET /orders
+func GetAllOrdersHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	orders, err := service.OrderServiceInstance.GetAllOrders()
+	if err != nil {
+		http.Error(w, "Failed to get orders", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(orders)
+}
+
 func HandleOrderByID(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintln(w, "TODO: HandleOrderByID")
 }
