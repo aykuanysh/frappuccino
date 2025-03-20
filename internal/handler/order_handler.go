@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 	"git.platform.alem.school/amibragim/hot-coffee/models"
@@ -49,6 +50,27 @@ func GetAllOrdersHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(orders)
 }
 
-func HandleOrderByID(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintln(w, "TODO: HandleOrderByID")
+// GetOrderByIDHandler handles GET /orders/{id}
+func GetOrderByIDHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Парсим ID из URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 3 || pathParts[2] == "" {
+		http.Error(w, "Order ID is required", http.StatusBadRequest)
+		return
+	}
+	orderID := pathParts[2]
+
+	order, err := service.OrderServiceInstance.GetOrderByID(orderID)
+	if err != nil {
+		http.Error(w, "Order not found", http.StatusNotFound)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(order)
 }

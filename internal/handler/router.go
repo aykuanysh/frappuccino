@@ -18,7 +18,7 @@ func RegisterRoutes(mux *http.ServeMux) {
 		}
 	})
 
-	mux.HandleFunc("/orders/", HandleOrderByID) // GET, PUT, DELETE, POST /close
+	mux.HandleFunc("/orders/", GetOrderByIDHandler) // GET /orders/{id}
 
 	// Меню
 	mux.HandleFunc("/menu", HandleMenu)          // GET, POST
