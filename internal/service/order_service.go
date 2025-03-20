@@ -21,3 +21,7 @@ func (s *OrderService) GetAllOrders() ([]models.Order, error) {
 func (s *OrderService) GetOrderByID(id string) (*models.Order, error) {
 	return nil, fmt.Errorf("not implemented yet")
 }
+
+func (s *OrderService) UpdateOrder(id string, updatedOrder *models.Order) error {
+	return nil
+}

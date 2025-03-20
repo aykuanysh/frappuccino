@@ -74,3 +74,36 @@ func GetOrderByIDHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(order)
 }
+
+// UpdateOrderHandler handles PUT /orders/{id}
+func UpdateOrderHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Получение ID заказа из URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 3 || pathParts[2] == "" {
+		http.Error(w, "Order ID is required", http.StatusBadRequest)
+		return
+	}
+	orderID := pathParts[2]
+
+	// Распаковка JSON тела запроса
+	var updatedOrder models.Order
+	if err := json.NewDecoder(r.Body).Decode(&updatedOrder); err != nil {
+		http.Error(w, "Invalid JSON input", http.StatusBadRequest)
+		return
+	}
+
+	// Передача в бизнес-логику
+	err := service.OrderServiceInstance.UpdateOrder(orderID, &updatedOrder)
+	if err != nil {
+		http.Error(w, "Failed to update order: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Order %s updated successfully", orderID)
+}
