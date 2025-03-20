@@ -1,10 +1,14 @@
 package main
 
 import (
+	"fmt"
+	"log"
+	"log/slog"
+	"net/http"
+	"os"
+
 	"git.platform.alem.school/amibragim/hot-coffee/internal/handler"
 	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
-	"log/slog"
-	"os"
 )
 
 func main() {
@@ -21,4 +25,12 @@ func main() {
 	}
 
 	utils.CreateDir(dir)
+
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	fmt.Printf("Server is running on port: %v\n", port)
+	if err := http.ListenAndServe(":"+port, mux); err != nil {
+		log.Fatalf("Error: Server encountered an issue: %v\n", err)
+	}
 }
