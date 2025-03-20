@@ -129,3 +129,29 @@ func DeleteOrderHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprintf(w, "Order %s deleted successfully", orderID)
 }
+
+// CloseOrderHandler handles POST /orders/{id}/close
+func CloseOrderHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Получение order ID из URL
+	pathParts := strings.Split(r.URL.Path, "/")
+	if len(pathParts) < 4 || pathParts[3] != "close" {
+		http.Error(w, "Invalid close order path", http.StatusBadRequest)
+		return
+	}
+
+	orderID := pathParts[2]
+
+	err := service.OrderServiceInstance.CloseOrder(orderID)
+	if err != nil {
+		http.Error(w, "Failed to close order: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprintf(w, "Order %s closed successfully", orderID)
+}

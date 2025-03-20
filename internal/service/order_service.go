@@ -29,3 +29,7 @@ func (s *OrderService) UpdateOrder(id string, updatedOrder *models.Order) error 
 func (s *OrderService) DeleteOrder(id string) error {
 	return nil
 }
+
+func (s *OrderService) CloseOrder(id string) error {
+	return nil
+}

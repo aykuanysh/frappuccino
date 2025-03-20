@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 )
 
 // RegisterRoutes регистрирует все маршруты API
@@ -19,6 +20,13 @@ func RegisterRoutes(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("/orders/", func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimSuffix(r.URL.Path, "/")
+
+		if strings.HasSuffix(path, "/close") && r.Method == http.MethodPost {
+			CloseOrderHandler(w, r)
+			return
+		}
+
 		switch r.Method {
 		case http.MethodGet:
 			GetOrderByIDHandler(w, r)
