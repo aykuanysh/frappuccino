@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
+	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
 	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
@@ -57,12 +57,11 @@ func GetOrderByIDHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 3 || pathParts[2] == "" {
-		http.Error(w, "Order ID is required", http.StatusBadRequest)
+	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
+	if err != nil {
+		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
 		return
 	}
-	orderID := pathParts[2]
 
 	order, err := service.OrderServiceInstance.GetOrderByID(orderID)
 	if err != nil {
@@ -81,22 +80,19 @@ func UpdateOrderHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 3 || pathParts[2] == "" {
-		http.Error(w, "Order ID is required", http.StatusBadRequest)
+	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
+	if err != nil {
+		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
 		return
 	}
-	orderID := pathParts[2]
 
-	// Распаковка JSON тела запроса
 	var updatedOrder models.Order
 	if err := json.NewDecoder(r.Body).Decode(&updatedOrder); err != nil {
 		http.Error(w, "Invalid JSON input", http.StatusBadRequest)
 		return
 	}
 
-	// Передача в бизнес-логику
-	err := service.OrderServiceInstance.UpdateOrder(orderID, &updatedOrder)
+	err = service.OrderServiceInstance.UpdateOrder(orderID, &updatedOrder)
 	if err != nil {
 		http.Error(w, "Failed to update order: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -113,14 +109,13 @@ func DeleteOrderHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 3 || pathParts[2] == "" {
-		http.Error(w, "Order ID is required", http.StatusBadRequest)
+	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
+	if err != nil {
+		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
 		return
 	}
-	orderID := pathParts[2]
 
-	err := service.OrderServiceInstance.DeleteOrder(orderID)
+	err = service.OrderServiceInstance.DeleteOrder(orderID)
 	if err != nil {
 		http.Error(w, "Failed to delete order: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -137,16 +132,18 @@ func CloseOrderHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Получение order ID из URL
-	pathParts := strings.Split(r.URL.Path, "/")
-	if len(pathParts) < 4 || pathParts[3] != "close" {
+	if !utils.IsCloseOrderPath(r.URL.Path) {
 		http.Error(w, "Invalid close order path", http.StatusBadRequest)
 		return
 	}
 
-	orderID := pathParts[2]
+	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
+	if err != nil {
+		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
+		return
+	}
 
-	err := service.OrderServiceInstance.CloseOrder(orderID)
+	err = service.OrderServiceInstance.CloseOrder(orderID)
 	if err != nil {
 		http.Error(w, "Failed to close order: "+err.Error(), http.StatusInternalServerError)
 		return
