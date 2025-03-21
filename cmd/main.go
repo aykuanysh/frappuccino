@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"log/slog"
 	"net/http"
 	"os"
 
@@ -14,7 +13,7 @@ import (
 func main() {
 	port, dir, help, err := handler.ProcessFlags()
 	if err != nil {
-		slog.Error("Error: " + err.Error())
+		fmt.Fprintf(os.Stderr, "Error processing flags: %s\n", err)
 		utils.PrintUsage()
 		os.Exit(1)
 	}
@@ -24,7 +23,8 @@ func main() {
 		os.Exit(0)
 	}
 
-	utils.CreateDir(dir)
+	logger := utils.InitializeLogger()
+	logger.Info("Starting Hot-Coffee server", "port", port, "data_dir", dir)
 
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
