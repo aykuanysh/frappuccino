@@ -3,10 +3,12 @@ package handler
 import (
 	"errors"
 	"flag"
-	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
 	"os"
+
+	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
 )
 
+// Process, validate and return the flag values
 func ProcessFlags() (string, string, bool, error) {
 	portFlag := flag.String("port", "8080", "Port number")
 	dirFlag := flag.String("dir", "data", "Path to the directory")
@@ -34,6 +36,10 @@ func ProcessFlags() (string, string, bool, error) {
 	}
 
 	if isValid, err := utils.IsValidDirectoryName(*dirFlag); !isValid {
+		return "", "", false, err
+	}
+
+	if err := utils.PrepareDir(*dirFlag); err != nil {
 		return "", "", false, err
 	}
 
