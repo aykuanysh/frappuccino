@@ -1,35 +1,41 @@
 package service
 
 import (
-	"fmt"
+	"errors"
+	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 
 	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
-type OrderService struct{}
-
-var OrderServiceInstance = &OrderService{}
-
-func (s *OrderService) CreateOrder(order *models.Order) error {
-	return nil
+type OrderService struct {
+	repo *dal.OrderRepo
 }
 
-func (s *OrderService) GetAllOrders() ([]models.Order, error) {
+func NewOrderService(dataDir string) *OrderService {
+	repo := dal.NewOrderRepo(dataDir)
+	return &OrderService{repo: repo}
+}
+
+func (service *OrderService) CreateOrder(customerName string, items []models.OrderItem) (models.Order, error) {
+	return models.Order{}, errors.New("not implemented")
+}
+
+func (service *OrderService) GetAllOrders() ([]models.Order, error) {
 	return []models.Order{}, nil
 }
 
-func (s *OrderService) GetOrderByID(id string) (*models.Order, error) {
-	return nil, fmt.Errorf("not implemented yet")
+func (service *OrderService) GetOrderByID(orderID string) (models.Order, error) {
+	return models.Order{}, errors.New("not implemented")
 }
 
-func (s *OrderService) UpdateOrder(id string, updatedOrder *models.Order) error {
-	return nil
+func (service *OrderService) UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error) {
+	return models.Order{}, errors.New("not implemented")
 }
 
-func (s *OrderService) DeleteOrder(id string) error {
-	return nil
+func (service *OrderService) DeleteOrder(orderID string) error {
+	return errors.New("not implemented")
 }
 
-func (s *OrderService) CloseOrder(id string) error {
-	return nil
+func (service *OrderService) CloseOrder(orderID string) (models.Order, error) {
+	return models.Order{}, errors.New("not implemented")
 }

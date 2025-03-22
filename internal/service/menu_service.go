@@ -1,1 +1,36 @@
 package service
+
+import (
+	"errors"
+	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
+	"git.platform.alem.school/amibragim/hot-coffee/models"
+)
+
+type MenuService struct {
+	repo *dal.MenuRepo
+}
+
+func NewMenuService(dataDir string) *MenuService {
+	repo := dal.NewMenuRepo(dataDir)
+	return &MenuService{repo: repo}
+}
+
+func (service MenuService) CreateMenuItem(itemID, name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
+	return models.MenuItem{}, errors.New("not implemented")
+}
+
+func (service MenuService) GetAllMenuItems() ([]models.MenuItem, error) {
+	return []models.MenuItem{}, errors.New("not implemented")
+}
+
+func (service MenuService) GetMenuItem(itemID string) (models.MenuItem, error) {
+	return models.MenuItem{}, errors.New("not implemented")
+}
+
+func (service MenuService) UpdateMenuItem(itemID string, updatedMenuItem models.MenuItem) (models.MenuItem, error) {
+	return models.MenuItem{}, errors.New("not implemented")
+}
+
+func (service MenuService) DeleteMenuItem(itemID string) error {
+	return errors.New("not implemented")
+}
