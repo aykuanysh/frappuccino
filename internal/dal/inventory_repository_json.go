@@ -48,7 +48,7 @@ func (repo *InventoryRepo) CreateInventoryItem(ingredientID, name string, quanti
 		return models.InventoryItem{}, fmt.Errorf("failed to save new inventory item: %v", err)
 	}
 
-	slog.Info("Inventory item created", "ingredient_id", newInventoryItem.IngredientID, "name", newInventoryItem.Name)
+	slog.Info("Inventory item created successfully", "ingredient_id", newInventoryItem.IngredientID, "name", newInventoryItem.Name)
 	return newInventoryItem, nil
 }
 
@@ -114,7 +114,7 @@ func (repo *InventoryRepo) UpdateInventoryItem(itemID string, updatedInventoryIt
 		return models.InventoryItem{}, fmt.Errorf("failed to save updated inventory item: %v", err)
 	}
 
-	slog.Info("Inventory item was updated successfully", "inventory_item_id", itemID)
+	slog.Info("Inventory item updated successfully", "inventory_item_id", itemID)
 	return updatedInventoryItem, nil
 }
 

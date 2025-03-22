@@ -1,7 +1,8 @@
 package service
 
 import (
-	"errors"
+	"fmt"
+	"log/slog"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 	"git.platform.alem.school/amibragim/hot-coffee/models"
@@ -17,21 +18,80 @@ func NewInventoryService(dataDir string) *InventoryService {
 }
 
 func (service *InventoryService) CreateInventoryItem(ingredientID, name string, quantity float64, unit string) (models.InventoryItem, error) {
-	return models.InventoryItem{}, errors.New("not implemented")
+	if ingredientID == "" || name == "" || quantity <= 0 {
+		return models.InventoryItem{}, fmt.Errorf("invalid input for inventory item")
+	}
+
+	_, err := service.repo.GetInventoryItemByID(ingredientID)
+
+	if err == nil {
+		slog.Error("Attempted to create duplicate inventory item", "ingredient_id", ingredientID)
+		return models.InventoryItem{}, fmt.Errorf("inventory item with ingredient ID %s already exists", ingredientID)
+	}
+
+	newItem, err := service.repo.CreateInventoryItem(ingredientID, name, quantity, unit)
+	if err != nil {
+		slog.Error("Failed to create inventory item", "ingredient_id", ingredientID, "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to create inventory item: %w", err)
+	}
+
+	slog.Info("Inventory item created successfully", "ingredient_id", newItem.IngredientID)
+	return newItem, nil
 }
 
 func (service *InventoryService) GetAllInventoryItems() ([]models.InventoryItem, error) {
-	return nil, errors.New("not implemented")
+	inventoryItems, err := service.repo.LoadInventory()
+	if err != nil {
+		slog.Error("Failed to load inventory", "error", err)
+		return nil, fmt.Errorf("failed to load inventory: %w", err)
+	}
+	return inventoryItems, nil
 }
 
 func (service *InventoryService) GetInventoryItem(itemID string) (models.InventoryItem, error) {
-	return models.InventoryItem{}, errors.New("not implemented")
+	item, err := service.repo.GetInventoryItemByID(itemID)
+	if err != nil {
+		slog.Error("Failed to get inventory item", "ingredient_id", itemID, "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to get inventory item with ID %s: %w", itemID, err)
+	}
+	return item, nil
 }
 
 func (service *InventoryService) UpdateInventoryItem(itemID string, updatedItem models.InventoryItem) (models.InventoryItem, error) {
-	return models.InventoryItem{}, errors.New("not implemented")
+	if updatedItem.IngredientID == "" || updatedItem.Name == "" || updatedItem.Quantity <= 0 {
+		return models.InventoryItem{}, fmt.Errorf("invalid data for updating inventory item")
+	}
+
+	existingItem, err := service.repo.GetInventoryItemByID(itemID)
+	if err != nil {
+		slog.Error("Inventory item not found for update", "ingredient_id", itemID)
+		return models.InventoryItem{}, fmt.Errorf("inventory item with ID %s not found", itemID)
+	}
+
+	updatedItem.IngredientID = existingItem.IngredientID
+	updatedItem, err = service.repo.UpdateInventoryItem(itemID, updatedItem)
+	if err != nil {
+		slog.Error("Failed to update inventory item", "ingredient_id", itemID, "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to update inventory item: %w", err)
+	}
+
+	slog.Info("Inventory item updated successfully", "ingredient_id", itemID)
+	return updatedItem, nil
 }
 
 func (service *InventoryService) DeleteInventoryItem(itemID string) error {
-	return errors.New("not implemented")
+	_, err := service.repo.GetInventoryItemByID(itemID)
+	if err != nil {
+		slog.Error("Inventory item not found for deletion", "ingredient_id", itemID, "error", err)
+		return fmt.Errorf("inventory item with ID %s not found", itemID)
+	}
+
+	err = service.repo.DeleteInventoryItem(itemID)
+	if err != nil {
+		slog.Error("Failed to delete inventory item", "ingredient_id", itemID, "error", err)
+		return fmt.Errorf("failed to delete inventory item: %w", err)
+	}
+
+	slog.Info("Inventory item deleted successfully", "ingredient_id", itemID)
+	return nil
 }
