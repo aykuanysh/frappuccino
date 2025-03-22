@@ -22,12 +22,12 @@ func NewInventoryRepo(dataDir string) *InventoryRepo {
 func (repo *InventoryRepo) CreateInventoryItem(ingredientID, name string, quantity float64, unit string) (models.InventoryItem, error) {
 	inventoryItems, err := repo.LoadInventory()
 	if err != nil {
-		slog.Error("Failed to load inventory", "error", err)
-		return models.InventoryItem{}, fmt.Errorf("failed to load inventory: %v", err)
+		slog.Error("Failed to load inventory items", "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to load inventory items: %v", err)
 	}
 
-	for _, item := range inventoryItems {
-		if item.IngredientID == ingredientID {
+	for _, inventoryItem := range inventoryItems {
+		if inventoryItem.IngredientID == ingredientID {
 			slog.Error("Inventory item already exists", "ingredient_id", ingredientID)
 			return models.InventoryItem{}, fmt.Errorf("inventory item with ID %s already exists", ingredientID)
 		}
@@ -45,7 +45,7 @@ func (repo *InventoryRepo) CreateInventoryItem(ingredientID, name string, quanti
 	err = repo.SaveInventory(inventoryItems)
 	if err != nil {
 		slog.Error("Failed to save new inventory item", "error", err)
-		return models.InventoryItem{}, fmt.Errorf("failed to save a new inventory item: %v", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to save new inventory item: %v", err)
 	}
 
 	slog.Info("Inventory item created", "ingredient_id", newInventoryItem.IngredientID, "name", newInventoryItem.Name)
@@ -73,30 +73,30 @@ func (repo *InventoryRepo) LoadInventory() ([]models.InventoryItem, error) {
 func (repo *InventoryRepo) GetInventoryItemByID(itemID string) (models.InventoryItem, error) {
 	inventoryItems, err := repo.LoadInventory()
 	if err != nil {
-		slog.Error("Failed to load inventory", "error", err)
-		return models.InventoryItem{}, fmt.Errorf("failed to load inventory: %v", err)
+		slog.Error("Failed to load inventory items", "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to load inventory items: %v", err)
 	}
 
-	for _, item := range inventoryItems {
-		if item.IngredientID == itemID {
-			return item, nil
+	for _, inventoryItem := range inventoryItems {
+		if inventoryItem.IngredientID == itemID {
+			return inventoryItem, nil
 		}
 	}
 
-	slog.Error("Inventory item was not found", "ingredient_id", itemID)
-	return models.InventoryItem{}, fmt.Errorf("failed to find the item #%v", itemID)
+	slog.Error("Inventory item not found", "ingredient_id", itemID)
+	return models.InventoryItem{}, fmt.Errorf("inventory item with ID %s not found", itemID)
 }
 
 func (repo *InventoryRepo) UpdateInventoryItem(itemID string, updatedInventoryItem models.InventoryItem) (models.InventoryItem, error) {
 	inventoryItems, err := repo.LoadInventory()
 	if err != nil {
-		slog.Error("Failed to load the inventory", "error", err)
-		return models.InventoryItem{}, fmt.Errorf("failed to load the inventory: %v", err)
+		slog.Error("Failed to load inventory items", "error", err)
+		return models.InventoryItem{}, fmt.Errorf("failed to load inventory items: %v", err)
 	}
 
 	var isFound bool
-	for i, item := range inventoryItems {
-		if item.IngredientID == itemID {
+	for i, inventoryItem := range inventoryItems {
+		if inventoryItem.IngredientID == itemID {
 			inventoryItems[i] = updatedInventoryItem
 			isFound = true
 			break
@@ -105,7 +105,7 @@ func (repo *InventoryRepo) UpdateInventoryItem(itemID string, updatedInventoryIt
 
 	if !isFound {
 		slog.Error("Inventory item not found", "ingredient_id", itemID)
-		return models.InventoryItem{}, fmt.Errorf("failed to find the item #%v", itemID)
+		return models.InventoryItem{}, fmt.Errorf("inventory item with ID %s not found", itemID)
 	}
 
 	err = repo.SaveInventory(inventoryItems)
@@ -114,15 +114,15 @@ func (repo *InventoryRepo) UpdateInventoryItem(itemID string, updatedInventoryIt
 		return models.InventoryItem{}, fmt.Errorf("failed to save updated inventory item: %v", err)
 	}
 
-	slog.Info("Item was updated successfully")
+	slog.Info("Inventory item was updated successfully", "inventory_item_id", itemID)
 	return updatedInventoryItem, nil
 }
 
 func (repo *InventoryRepo) DeleteInventoryItem(itemID string) error {
 	inventoryItems, err := repo.LoadInventory()
 	if err != nil {
-		slog.Error("Failed to load inventory", "error", err)
-		return fmt.Errorf("failed to load inventory: %v", err)
+		slog.Error("Failed to load inventory items", "error", err)
+		return fmt.Errorf("failed to load inventory items: %v", err)
 	}
 
 	var itemFound bool
@@ -136,13 +136,13 @@ func (repo *InventoryRepo) DeleteInventoryItem(itemID string) error {
 	}
 
 	if !itemFound {
-		slog.Error("Inventory item not found for deletion", "ingredient_id", itemID)
+		slog.Error("Inventory item not found", "ingredient_id", itemID)
 		return fmt.Errorf("inventory item with ID %s not found", itemID)
 	}
 
 	err = repo.SaveInventory(updatedInventoryItems)
 	if err != nil {
-		slog.Error("Failed to save updated inventory items after deletion", "error", err)
+		slog.Error("Failed to save the updated inventory items after deletion", "error", err)
 		return fmt.Errorf("failed to save the updated inventory items after deletion: %v", err)
 	}
 
