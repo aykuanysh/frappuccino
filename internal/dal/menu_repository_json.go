@@ -94,16 +94,16 @@ func (repo *MenuRepo) UpdateMenuItem(itemID string, updatedMenuItem models.MenuI
 		return models.MenuItem{}, fmt.Errorf("failed to load menu items: %v", err)
 	}
 
-	var isFound bool
+	var itemFound bool
 	for i, menuItem := range menuItems {
 		if menuItem.ID == itemID {
 			menuItems[i] = updatedMenuItem
-			isFound = true
+			itemFound = true
 			break
 		}
 	}
 
-	if !isFound {
+	if !itemFound {
 		slog.Error("Menu item not found", "menu_item_id", itemID)
 		return models.MenuItem{}, fmt.Errorf("menu item with ID %s not found", itemID)
 	}
@@ -146,15 +146,15 @@ func (repo *MenuRepo) DeleteMenuItem(itemID string) error {
 		return fmt.Errorf("failed to save the updated menu items after deletion: %v", err)
 	}
 
-	slog.Info("Menu item deleted", "menu_item_id", itemID)
+	slog.Info("Menu item deleted successfully", "menu_item_id", itemID)
 	return nil
 }
 
 func (repo *MenuRepo) SaveMenuItems(menuItems []models.MenuItem) error {
 	file, err := os.Create(repo.jsonPath)
 	if err != nil {
-		slog.Error("Failed to open the `menu_items.json` file", "error", err)
-		return fmt.Errorf("failed to open the `menu_items.json` file: %v", err)
+		slog.Error("Failed to create a new `menu_items.json` file", "error", err)
+		return fmt.Errorf("failed to create a new `menu_items.json` file: %v", err)
 	}
 	defer file.Close()
 
@@ -166,6 +166,5 @@ func (repo *MenuRepo) SaveMenuItems(menuItems []models.MenuItem) error {
 		return fmt.Errorf("failed to encode the data to `menu_items.json`: %v", err)
 	}
 
-	slog.Info("Menu items saved successfully")
 	return nil
 }

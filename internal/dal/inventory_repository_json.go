@@ -94,16 +94,16 @@ func (repo *InventoryRepo) UpdateInventoryItem(itemID string, updatedInventoryIt
 		return models.InventoryItem{}, fmt.Errorf("failed to load inventory items: %v", err)
 	}
 
-	var isFound bool
+	var itemFound bool
 	for i, inventoryItem := range inventoryItems {
 		if inventoryItem.IngredientID == itemID {
 			inventoryItems[i] = updatedInventoryItem
-			isFound = true
+			itemFound = true
 			break
 		}
 	}
 
-	if !isFound {
+	if !itemFound {
 		slog.Error("Inventory item not found", "ingredient_id", itemID)
 		return models.InventoryItem{}, fmt.Errorf("inventory item with ID %s not found", itemID)
 	}
@@ -146,15 +146,15 @@ func (repo *InventoryRepo) DeleteInventoryItem(itemID string) error {
 		return fmt.Errorf("failed to save the updated inventory items after deletion: %v", err)
 	}
 
-	slog.Info("Inventory item deleted", "ingredient_id", itemID)
+	slog.Info("Inventory item deleted successfully", "ingredient_id", itemID)
 	return nil
 }
 
 func (repo *InventoryRepo) SaveInventory(inventoryItems []models.InventoryItem) error {
 	file, err := os.Create(repo.jsonPath)
 	if err != nil {
-		slog.Error("Failed to open the `inventory.json` file", "error", err)
-		return fmt.Errorf("failed to open the `inventory.json` file: %v", err)
+		slog.Error("Failed to create a new `inventory.json` file", "error", err)
+		return fmt.Errorf("failed to create a new `inventory.json` file: %v", err)
 	}
 	defer file.Close()
 
@@ -166,6 +166,5 @@ func (repo *InventoryRepo) SaveInventory(inventoryItems []models.InventoryItem) 
 		return fmt.Errorf("failed to encode the data to `inventory.json`: %v", err)
 	}
 
-	slog.Info("Inventory saved successfully")
 	return nil
 }
