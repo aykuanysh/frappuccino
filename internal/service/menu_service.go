@@ -7,14 +7,16 @@ import (
 )
 
 type MenuService struct {
-	repo *dal.MenuRepo
+	menuRepo      *dal.MenuRepo
+	inventoryRepo *dal.InventoryRepo
 }
 
-func NewMenuService(dataDir string) *MenuService {
-	repo := dal.NewMenuRepo(dataDir)
-	return &MenuService{repo: repo}
+func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *MenuService {
+	return &MenuService{
+		menuRepo:      menuRepo,
+		inventoryRepo: inventoryRepo,
+	}
 }
-
 func (service MenuService) CreateMenuItem(itemID, name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
 	return models.MenuItem{}, errors.New("not implemented")
 }

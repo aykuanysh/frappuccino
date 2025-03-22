@@ -8,12 +8,17 @@ import (
 )
 
 type OrderService struct {
-	repo *dal.OrderRepo
+	repo          dal.OrderRepository
+	menuRepo      dal.MenuRepository
+	inventoryRepo dal.InventoryRepository
 }
 
-func NewOrderService(dataDir string) *OrderService {
-	repo := dal.NewOrderRepo(dataDir)
-	return &OrderService{repo: repo}
+func NewOrderService(repo dal.OrderRepository, menuRepo dal.MenuRepository, inventoryRepo dal.InventoryRepository) *OrderService {
+	return &OrderService{
+		repo:          repo,
+		menuRepo:      menuRepo,
+		inventoryRepo: inventoryRepo,
+	}
 }
 
 func (service *OrderService) CreateOrder(customerName string, items []models.OrderItem) (models.Order, error) {
