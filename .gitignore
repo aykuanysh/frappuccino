@@ -1,5 +1,5 @@
 # Binaries
-hot-coffee
+cmd/hot-coffee
 
 # JSON data files
 data/

@@ -1,9 +1,10 @@
 package handler
 
 import (
+	"net/http"
+
 	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
-	"net/http"
 )
 
 // RegisterRoutes регистрирует все маршруты API

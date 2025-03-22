@@ -13,14 +13,14 @@ import (
 // Validate the directory name
 func IsValidDirectoryName(name string) (bool, error) {
 	reservedNames := map[string]bool{
-		"cmd":        true,
-		"internal":   true,
-		"models":     true,
-		".gitignore": true,
-		"go.mod":     true,
-		"LICENSE":    true,
-		"README.md":  true,
-		"hot-coffee": true,
+		"cmd":                              true,
+		"internal":                         true,
+		"models":                           true,
+		".gitignore":                       true,
+		"go.mod":                           true,
+		"LICENSE":                          true,
+		"README.md":                        true,
+		filepath.Join("cmd", "hot-coffee"): true,
 	}
 
 	// Check if the directory name is reserved
@@ -66,7 +66,6 @@ func PrepareDir(dirName string) error {
 	if err != nil {
 		if os.IsNotExist(err) {
 			slog.New(slog.NewJSONHandler(os.Stdout, nil)).Info("Creating directory: " + dirName)
-			// slog.Info("Creating directory: %s", dataPath)
 		} else {
 			return errors.New("failed to check directory status: " + err.Error()) // Handle unexpected errors
 		}

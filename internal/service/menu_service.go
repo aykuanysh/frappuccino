@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+
 	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
@@ -17,6 +18,7 @@ func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *M
 		inventoryRepo: inventoryRepo,
 	}
 }
+
 func (service MenuService) CreateMenuItem(itemID, name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
 	return models.MenuItem{}, errors.New("not implemented")
 }

@@ -2,8 +2,9 @@ package dal
 
 import (
 	"errors"
-	"git.platform.alem.school/amibragim/hot-coffee/models"
 	"path/filepath"
+
+	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
 type MenuRepo struct {

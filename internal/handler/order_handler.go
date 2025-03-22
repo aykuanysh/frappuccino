@@ -1,8 +1,9 @@
 package handler
 
 import (
-	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 	"net/http"
+
+	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 )
 
 type OrderHandler struct {
