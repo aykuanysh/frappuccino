@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	port, dir, help, err := handler.ProcessFlags()
+	port, dir, help, err := utils.ProcessFlags()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error processing flags: %v\n", err)
 		utils.PrintUsage()
