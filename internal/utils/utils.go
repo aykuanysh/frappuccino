@@ -22,7 +22,7 @@ Options:
 }
 
 // Validate the port number
-func IsValidPort(portFlag string) (bool, error) {
+func isValidPort(portFlag string) (bool, error) {
 	port, err := strconv.Atoi(portFlag)
 	if err != nil || port < 0 || port > 65535 {
 		return false, fmt.Errorf("invalid port number %v. Choose a value between 1024 and 65535", port)

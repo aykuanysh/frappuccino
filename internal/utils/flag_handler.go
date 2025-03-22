@@ -1,11 +1,9 @@
-package handler
+package utils
 
 import (
 	"errors"
 	"flag"
 	"os"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
 )
 
 // Process, validate and return the flag values
@@ -16,7 +14,7 @@ func ProcessFlags() (string, string, bool, error) {
 	flag.Parse()
 
 	flag.Usage = func() {
-		utils.PrintUsage()
+		PrintUsage()
 		os.Exit(1)
 	}
 
@@ -31,15 +29,15 @@ func ProcessFlags() (string, string, bool, error) {
 		return "", "", true, nil
 	}
 
-	if isValid, err := utils.IsValidPort(*portFlag); !isValid {
+	if isValid, err := isValidPort(*portFlag); !isValid {
 		return "", "", false, err
 	}
 
-	if isValid, err := utils.IsValidDirectoryName(*dirFlag); !isValid {
+	if isValid, err := isValidDirectoryName(*dirFlag); !isValid {
 		return "", "", false, err
 	}
 
-	if err := utils.PrepareDir(*dirFlag); err != nil {
+	if err := prepareDir(*dirFlag); err != nil {
 		return "", "", false, err
 	}
 

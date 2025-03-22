@@ -11,7 +11,7 @@ import (
 )
 
 // Validate the directory name
-func IsValidDirectoryName(name string) (bool, error) {
+func isValidDirectoryName(name string) (bool, error) {
 	reservedNames := map[string]bool{
 		"cmd":                              true,
 		"internal":                         true,
@@ -53,7 +53,7 @@ func IsValidDirectoryName(name string) (bool, error) {
 }
 
 // Sets up the data directory in the project root and creates empty JSON files if missing
-func PrepareDir(dirName string) error {
+func prepareDir(dirName string) error {
 	// Get root of project relative to cmd/ directory
 	rootPath, err := filepath.Abs(filepath.Join(".", ".."))
 	if err != nil {
