@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 
@@ -13,7 +12,7 @@ import (
 func main() {
 	port, dir, help, err := handler.ProcessFlags()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error processing flags: %s\n", err)
+		fmt.Fprintf(os.Stderr, "Error processing flags: %v\n", err)
 		utils.PrintUsage()
 		os.Exit(1)
 	}
@@ -24,13 +23,13 @@ func main() {
 	}
 
 	logger := utils.InitializeLogger()
-	logger.Info("Starting Hot-Coffee server", "port", port, "data_dir", dir)
+	logger.Info("Starting hot-coffee server", "port", port, "data_dir", dir)
 
 	mux := http.NewServeMux()
-	handler.RegisterRoutes(mux)
+	handler.RegisterRoutes(mux, dir)
 
-	fmt.Printf("Server is running on port: %v\n", port)
+	logger.Info("Server is listening", "address", port)
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
-		log.Fatalf("Error: Server encountered an issue: %v\n", err)
+		logger.Error("Server encountered an issue: " + err.Error())
 	}
 }
