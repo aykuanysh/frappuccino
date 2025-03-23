@@ -2,6 +2,9 @@ package service
 
 import (
 	"errors"
+	"fmt"
+	"log/slog"
+	"time"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 
@@ -23,7 +26,64 @@ func NewOrderService(repo dal.OrderRepository, menuRepo dal.MenuRepository, inve
 }
 
 func (service *OrderService) CreateOrder(customerName string, items []models.OrderItem) (models.Order, error) {
-	return models.Order{}, errors.New("not implemented")
+	if customerName == "" || len(items) == 0 {
+		return models.Order{}, fmt.Errorf("invalid input: customer name and items are required")
+	}
+
+	// Step 1: Validate that all ordered products exist in the menu
+	menuItems := make(map[string]models.MenuItem)
+	for _, item := range items {
+		menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
+		if err != nil {
+			slog.Error("Menu item not found", "product_id", item.ProductID)
+			return models.Order{}, fmt.Errorf("menu item with ID %s not found", item.ProductID)
+		}
+		menuItems[item.ProductID] = menuItem
+	}
+
+	// Step 2: Calculate the required quantity of each ingredient
+	requiredIngredients := make(map[string]float64)
+	for _, item := range items {
+		menuItem := menuItems[item.ProductID]
+		for _, ingredient := range menuItem.Ingredients {
+			requiredIngredients[ingredient.IngredientID] += ingredient.Quantity * float64(item.Quantity)
+		}
+	}
+
+	// Step 3: Check if there is enough stock for each ingredient
+	for ingredientID, requiredQty := range requiredIngredients {
+		inventoryItem, err := service.inventoryRepo.GetInventoryItemByID(ingredientID)
+		if err != nil {
+			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredientID)
+			return models.Order{}, fmt.Errorf("ingredient with ID %s not found in inventory", ingredientID)
+		}
+		if inventoryItem.Quantity < requiredQty {
+			slog.Error("Not enough inventory for ingredient", "ingredient_id", ingredientID, "required", requiredQty, "available", inventoryItem.Quantity)
+			return models.Order{}, fmt.Errorf("not enough stock for ingredient %s", ingredientID)
+		}
+	}
+
+	// Step 4: Deduct ingredient quantities from inventory
+	for ingredientID, requiredQty := range requiredIngredients {
+		inventoryItem, _ := service.inventoryRepo.GetInventoryItemByID(ingredientID)
+		inventoryItem.Quantity -= requiredQty
+		_, err := service.inventoryRepo.UpdateInventoryItem(ingredientID, inventoryItem)
+		if err != nil {
+			slog.Error("Failed to update inventory item", "ingredient_id", ingredientID, "error", err)
+			return models.Order{}, fmt.Errorf("failed to update inventory item: %w", err)
+		}
+	}
+
+	// Step 5: Create the order
+	createdAt := time.Now().Format("2006-01-02 15:04:05")
+	newOrder, err := service.repo.CreateOrder(customerName, "open", createdAt, items)
+	if err != nil {
+		slog.Error("Failed to create order", "error", err)
+		return models.Order{}, fmt.Errorf("failed to create order: %w", err)
+	}
+
+	slog.Info("Order created successfully", "order_id", newOrder.ID, "customer_name", customerName)
+	return newOrder, nil
 }
 
 func (service *OrderService) GetAllOrders() ([]models.Order, error) {
