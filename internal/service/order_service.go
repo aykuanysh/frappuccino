@@ -1,7 +1,6 @@
 package service
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -158,5 +157,23 @@ func (service *OrderService) DeleteOrder(orderID string) error {
 }
 
 func (service *OrderService) CloseOrder(orderID string) (models.Order, error) {
-	return models.Order{}, errors.New("not implemented")
+	if orderID == "" {
+		return models.Order{}, fmt.Errorf("order ID must not be empty")
+	}
+
+	order, err := service.repo.GetOrderByID(orderID)
+	if err != nil {
+		slog.Error("Order not found for closing", "order_id", orderID, "error", err)
+		return models.Order{}, fmt.Errorf("order with ID %s not found", orderID)
+	}
+
+	order.Status = "closed"
+	updatedOrder, err := service.repo.UpdateOrder(orderID, order)
+	if err != nil {
+		slog.Error("Failed to close order", "order_id", orderID, "error", err)
+		return models.Order{}, fmt.Errorf("failed to close order: %w", err)
+	}
+
+	slog.Info("Order closed successfully", "order_id", orderID)
+	return updatedOrder, nil
 }
