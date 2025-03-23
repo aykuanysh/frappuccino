@@ -87,7 +87,13 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 }
 
 func (service *OrderService) GetAllOrders() ([]models.Order, error) {
-	return []models.Order{}, nil
+	orders, err := service.repo.LoadOrders()
+	if err != nil {
+		slog.Error("Failed to load orders", "error", err)
+		return nil, fmt.Errorf("failed to load orders: %w", err)
+	}
+
+	return orders, nil
 }
 
 func (service *OrderService) GetOrderByID(orderID string) (models.Order, error) {
