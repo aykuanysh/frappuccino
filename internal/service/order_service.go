@@ -30,7 +30,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		return models.Order{}, fmt.Errorf("invalid input: customer name and items are required")
 	}
 
-	// Step 1: Validate that all ordered products exist in the menu
+	// Validate that all ordered products exist in the menu
 	menuItems := make(map[string]models.MenuItem)
 	for _, item := range items {
 		menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
@@ -41,7 +41,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		menuItems[item.ProductID] = menuItem
 	}
 
-	// Step 2: Calculate the required quantity of each ingredient
+	// Calculate the required quantity of each ingredient
 	requiredIngredients := make(map[string]float64)
 	for _, item := range items {
 		menuItem := menuItems[item.ProductID]
@@ -50,7 +50,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		}
 	}
 
-	// Step 3: Check if there is enough stock for each ingredient
+	// Check if there is enough stock for each ingredient
 	for ingredientID, requiredQty := range requiredIngredients {
 		inventoryItem, err := service.inventoryRepo.GetInventoryItemByID(ingredientID)
 		if err != nil {
@@ -63,7 +63,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		}
 	}
 
-	// Step 4: Deduct ingredient quantities from inventory
+	// Deduct ingredient quantities from inventory
 	for ingredientID, requiredQty := range requiredIngredients {
 		inventoryItem, _ := service.inventoryRepo.GetInventoryItemByID(ingredientID)
 		inventoryItem.Quantity -= requiredQty
@@ -74,7 +74,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		}
 	}
 
-	// Step 5: Create the order
+	// Create the order
 	createdAt := time.Now().Format("2006-01-02 15:04:05")
 	newOrder, err := service.repo.CreateOrder(customerName, "open", createdAt, items)
 	if err != nil {
@@ -107,7 +107,33 @@ func (service *OrderService) GetOrderByID(orderID string) (models.Order, error) 
 }
 
 func (service *OrderService) UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error) {
-	return models.Order{}, errors.New("not implemented")
+	if orderID == "" || updatedOrder.CustomerName == "" || len(updatedOrder.Items) == 0 {
+		return models.Order{}, fmt.Errorf("invalid input: order ID, customer name and items are required")
+	}
+
+	_, err := service.repo.GetOrderByID(orderID)
+	if err != nil {
+		slog.Error("Order not found for update", "order_id", orderID)
+		return models.Order{}, fmt.Errorf("order with ID %s not found", orderID)
+	}
+
+	for _, item := range updatedOrder.Items {
+		_, err := service.menuRepo.GetMenuItemByID(item.ProductID)
+		if err != nil {
+			slog.Error("Menu item not found", "product_id", item.ProductID)
+			return models.Order{}, fmt.Errorf("menu item with ID %s not found", item.ProductID)
+		}
+	}
+
+	updatedOrder.ID = orderID
+	updatedOrder, err = service.repo.UpdateOrder(orderID, updatedOrder)
+	if err != nil {
+		slog.Error("Failed to update order", "order_id", orderID, "error", err)
+		return models.Order{}, fmt.Errorf("failed to update order: %w", err)
+	}
+
+	slog.Info("Order updated successfully", "order_id", orderID)
+	return updatedOrder, nil
 }
 
 func (service *OrderService) DeleteOrder(orderID string) error {
