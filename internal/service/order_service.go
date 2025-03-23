@@ -137,7 +137,24 @@ func (service *OrderService) UpdateOrder(orderID string, updatedOrder models.Ord
 }
 
 func (service *OrderService) DeleteOrder(orderID string) error {
-	return errors.New("not implemented")
+	if orderID == "" {
+		return fmt.Errorf("order ID must not be empty")
+	}
+
+	_, err := service.repo.GetOrderByID(orderID)
+	if err != nil {
+		slog.Error("Order not found for deletion", "order_id", orderID, "error", err)
+		return fmt.Errorf("order with ID %s not found", orderID)
+	}
+
+	err = service.repo.DeleteOrder(orderID)
+	if err != nil {
+		slog.Error("Failed to delete order", "order_id", orderID, "error", err)
+		return fmt.Errorf("failed to delete order: %w", err)
+	}
+
+	slog.Info("Order deleted successfully", "order_id", orderID)
+	return nil
 }
 
 func (service *OrderService) CloseOrder(orderID string) (models.Order, error) {
