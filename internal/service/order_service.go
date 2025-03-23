@@ -97,7 +97,13 @@ func (service *OrderService) GetAllOrders() ([]models.Order, error) {
 }
 
 func (service *OrderService) GetOrderByID(orderID string) (models.Order, error) {
-	return models.Order{}, errors.New("not implemented")
+	order, err := service.repo.GetOrderByID(orderID)
+	if err != nil {
+		slog.Error("Failed to get order by ID", "order_id", orderID, "error", err)
+		return models.Order{}, fmt.Errorf("failed to get order with ID %s: %w", orderID, err)
+	}
+
+	return order, nil
 }
 
 func (service *OrderService) UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error) {
