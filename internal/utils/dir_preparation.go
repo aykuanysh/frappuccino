@@ -65,7 +65,7 @@ func prepareDir(dirName string) error {
 	_, err = os.Stat(dataPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			slog.New(slog.NewJSONHandler(os.Stdout, nil)).Info("Creating directory: " + dirName)
+			slog.Info("Creating directory: " + dirName)
 		} else {
 			return errors.New("failed to check directory status: " + err.Error()) // Handle unexpected errors
 		}

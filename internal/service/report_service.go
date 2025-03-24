@@ -1,7 +1,8 @@
 package service
 
 import (
-	"errors"
+	"fmt"
+	"log/slog"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 )
@@ -15,10 +16,41 @@ func NewReportService(orderRepo dal.OrderRepository, menuRepo dal.MenuRepository
 	return &ReportService{orderRepo: orderRepo, menuRepo: menuRepo}
 }
 
-func (s *ReportService) GetTotalSales() (float64, error) {
-	return 0, errors.New("not implemented")
+func (service *ReportService) GetTotalSales() (float64, error) {
+	orders, err := service.orderRepo.LoadOrders()
+	if err != nil {
+		slog.Error("Failed to load orders", "error", err)
+		return 0, fmt.Errorf("failed to load orders: %v", err)
+	}
+
+	totalSales := 0.0
+	for _, order := range orders {
+		for _, item := range order.Items {
+			menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
+			if err != nil {
+				slog.Warn("Menu item not found for order", "product_id", item.ProductID)
+				continue
+			}
+			totalSales += float64(item.Quantity) * menuItem.Price
+		}
+	}
+
+	return totalSales, nil
 }
 
-func (s *ReportService) GetPopularMenuItems() (map[string]int, error) {
-	return nil, errors.New("not implemented")
+func (service *ReportService) GetPopularMenuItems() (map[string]int, error) {
+	orders, err := service.orderRepo.LoadOrders()
+	if err != nil {
+		slog.Error("Failed to load orders", "error", err)
+		return nil, fmt.Errorf("failed to load orders: %v", err)
+	}
+
+	popularItems := make(map[string]int)
+	for _, order := range orders {
+		for _, item := range order.Items {
+			popularItems[item.ProductID] += item.Quantity
+		}
+	}
+
+	return popularItems, nil
 }

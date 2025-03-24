@@ -10,6 +10,8 @@ import (
 )
 
 func main() {
+	logger := utils.InitializeLogger()
+
 	port, dir, help, err := utils.ProcessFlags()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error processing flags: %v\n", err)
@@ -22,13 +24,11 @@ func main() {
 		os.Exit(0)
 	}
 
-	logger := utils.InitializeLogger()
-	logger.Info("Starting hot-coffee server", "port", port, "data_dir", dir)
-
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux, dir)
 
-	logger.Info("Server is listening", "address", port)
+	logger.Info("Starting hot-coffee server", "port", port, "data_dir", dir)
+	logger.Info("Server is listening", "address", "http://localhost:"+port)
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
 		logger.Error("Server encountered an issue: " + err.Error())
 	}
