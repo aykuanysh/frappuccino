@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
+	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
 type OrderHandler struct {
@@ -14,166 +16,93 @@ func NewOrderHandler(service *service.OrderService) *OrderHandler {
 	return &OrderHandler{service: service}
 }
 
-func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {}
+func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
+	var newOrder models.Order
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&newOrder); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
+		return
+	}
 
-func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {}
+	createdOrder, err := h.service.CreateOrder(newOrder.CustomerName, newOrder.Items)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 
-func (h *OrderHandler) GetOrderByID(w http.ResponseWriter, r *http.Request) {}
+	jsonResponse(w, http.StatusCreated, createdOrder)
+}
 
-func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {}
+func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
+	orders, err := h.service.GetAllOrders()
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 
-func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {}
+	jsonResponse(w, http.StatusOK, orders)
+}
 
-func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {}
+func (h *OrderHandler) GetOrderByID(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+		return
+	}
 
-//// CreateOrderHandler handles POST /orders
-//func CreateOrderHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodPost {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	var order models.Order
-//	if err := json.NewDecoder(r.Body).Decode(&order); err != nil {
-//		http.Error(w, "Invalid JSON input", http.StatusBadRequest)
-//		return
-//	}
-//
-//	err := service.OrderServiceInstance.CreateOrder(&order)
-//	if err != nil {
-//		http.Error(w, fmt.Sprintf("Failed to create order: %v", err), http.StatusInternalServerError)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusCreated)
-//
-//	if err := json.NewEncoder(w).Encode(order); err != nil {
-//		return
-//	}
-//}
-//
-//// GetAllOrdersHandler handles GET /orders
-//func GetAllOrdersHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodGet {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	orders, err := service.OrderServiceInstance.GetAllOrders()
-//	if err != nil {
-//		http.Error(w, "Failed to get orders", http.StatusInternalServerError)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusOK)
-//
-//	if err := json.NewEncoder(w).Encode(orders); err != nil {
-//		return
-//	}
-//}
-//
-//// GetOrderByIDHandler handles GET /orders/{id}
-//func GetOrderByIDHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodGet {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
-//	if err != nil {
-//		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
-//		return
-//	}
-//
-//	order, err := service.OrderServiceInstance.GetOrderByID(orderID)
-//	if err != nil {
-//		http.Error(w, "Order not found", http.StatusNotFound)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusOK)
-//
-//	if err := json.NewEncoder(w).Encode(order); err != nil {
-//		return
-//	}
-//}
-//
-//// UpdateOrderHandler handles PUT /orders/{id}
-//func UpdateOrderHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodPut {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
-//	if err != nil {
-//		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
-//		return
-//	}
-//
-//	var updatedOrder models.Order
-//	if err := json.NewDecoder(r.Body).Decode(&updatedOrder); err != nil {
-//		http.Error(w, "Invalid JSON input", http.StatusBadRequest)
-//		return
-//	}
-//
-//	err = service.OrderServiceInstance.UpdateOrder(orderID, &updatedOrder)
-//	if err != nil {
-//		http.Error(w, "Failed to update order: "+err.Error(), http.StatusInternalServerError)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusOK)
-//	fmt.Fprintf(w, "Order %s updated successfully", orderID)
-//}
-//
-//// DeleteOrderHandler handles DELETE /orders/{id}
-//func DeleteOrderHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodDelete {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
-//	if err != nil {
-//		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
-//		return
-//	}
-//
-//	err = service.OrderServiceInstance.DeleteOrder(orderID)
-//	if err != nil {
-//		http.Error(w, "Failed to delete order: "+err.Error(), http.StatusInternalServerError)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusOK)
-//	fmt.Fprintf(w, "Order %s deleted successfully", orderID)
-//}
-//
-//// CloseOrderHandler handles POST /orders/{id}/close
-//func CloseOrderHandler(w http.ResponseWriter, r *http.Request) {
-//	if r.Method != http.MethodPost {
-//		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-//		return
-//	}
-//
-//	if !utils.IsCloseOrderPath(r.URL.Path) {
-//		http.Error(w, "Invalid close order path", http.StatusBadRequest)
-//		return
-//	}
-//
-//	orderID, err := utils.GetOrderIDFromPath(r.URL.Path)
-//	if err != nil {
-//		http.Error(w, "Invalid order ID in path", http.StatusBadRequest)
-//		return
-//	}
-//
-//	err = service.OrderServiceInstance.CloseOrder(orderID)
-//	if err != nil {
-//		http.Error(w, "Failed to close order: "+err.Error(), http.StatusInternalServerError)
-//		return
-//	}
-//
-//	w.WriteHeader(http.StatusOK)
-//	fmt.Fprintf(w, "Order %s closed successfully", orderID)
-//}
+	order, err := h.service.GetOrderByID(id)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, order)
+}
+
+func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
+	var updatedOrder models.Order
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&updatedOrder); err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
+		return
+	}
+
+	id := r.PathValue("id")
+	updatedOrder, err := h.service.UpdateOrder(id, updatedOrder)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, updatedOrder)
+}
+
+func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+		return
+	}
+
+	err := h.service.DeleteOrder(id)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusNoContent, nil)
+}
+
+func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+		return
+	}
+
+	closedOrder, err := h.service.CloseOrder(id)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, closedOrder)
+}
