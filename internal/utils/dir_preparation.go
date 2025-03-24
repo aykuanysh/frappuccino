@@ -2,6 +2,7 @@ package utils
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"os"
@@ -52,47 +53,33 @@ func isValidDirectoryName(name string) (bool, error) {
 	return true, nil
 }
 
-// Sets up the data directory in the project root and creates empty JSON files if missing
+// Sets up the data directory in the current working directory and creates empty JSON files with [] if missing
 func prepareDir(dirName string) error {
-	// Get root of project relative to cmd/ directory
-	rootPath, err := filepath.Abs(filepath.Join(".", ".."))
-	if err != nil {
-		return errors.New("failed to resolve project root: " + err.Error())
-	}
+	// Use dirName directly — relative to the working directory (no need for project root)
+	dataPath := filepath.Clean(dirName)
 
-	// Check for existence of such directory
-	dataPath := filepath.Join(rootPath, dirName)
-	_, err = os.Stat(dataPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			slog.Info("Creating directory: " + dirName)
-		} else {
-			return errors.New("failed to check directory status: " + err.Error()) // Handle unexpected errors
-		}
-	} else {
-		// Remove directory if it already exists
+	// If directory exists — remove it
+	if _, err := os.Stat(dataPath); err == nil {
 		if err := os.RemoveAll(dataPath); err != nil {
-			return errors.New("failed to remove old directory: " + err.Error())
+			return fmt.Errorf("failed to remove old directory: %w", err)
 		}
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("failed to check directory status: %w", err)
 	}
 
 	// Create the directory
-	if err := os.Mkdir(dataPath, 0o766); err != nil {
-		return errors.New("failed to create directory: " + err.Error())
+	if err := os.MkdirAll(dataPath, 0o766); err != nil {
+		return fmt.Errorf("failed to create directory: %w", err)
 	}
 
-	// Create empty JSON files for keeping the records
-	for _, name := range []string{"orders.json", "menu_items.json", "inventory.json"} {
-		filePath := filepath.Join(dataPath, name)
-		f, err := os.Create(filePath)
-		if err != nil {
-			return errors.New("failed to create file: " + err.Error())
-		}
-
-		if err := f.Close(); err != nil {
-			return err
+	// Create empty JSON files with valid array: []
+	for _, fileName := range []string{"orders.json", "menu_items.json", "inventory.json"} {
+		filePath := filepath.Join(dataPath, fileName)
+		if err := os.WriteFile(filePath, []byte("[]"), 0o644); err != nil {
+			return fmt.Errorf("failed to initialize file %s: %w", fileName, err)
 		}
 	}
 
+	slog.Info("Data directory and files initialized", "path", dataPath)
 	return nil
 }
