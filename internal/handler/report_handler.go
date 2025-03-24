@@ -7,7 +7,7 @@ import (
 )
 
 type reportHandler struct {
-	service *service.ReportService
+	service service.ReportServiceInterface
 }
 
 func newReportHandler(service *service.ReportService) *reportHandler {

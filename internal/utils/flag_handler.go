@@ -11,12 +11,13 @@ func ProcessFlags() (string, string, bool, error) {
 	portFlag := flag.String("port", "8080", "Port number")
 	dirFlag := flag.String("dir", "data", "Path to the directory")
 	helpFlag := flag.Bool("help", false, "Displays help message")
-	flag.Parse()
 
 	flag.Usage = func() {
 		PrintUsage()
 		os.Exit(1)
 	}
+
+	flag.Parse()
 
 	if len(flag.Args()) != 0 {
 		return "", "", false, errors.New("unexpected arguments detected. Make sure you follow the format")
