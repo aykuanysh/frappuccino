@@ -58,7 +58,11 @@ func (repo *InventoryRepo) LoadInventory() ([]models.InventoryItem, error) {
 		slog.Error("Failed to open the `inventory.json` file")
 		return nil, fmt.Errorf("failed to open the `inventory.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `inventory.json` file", "error", err)
+		}
+	}()
 
 	var inventoryItems []models.InventoryItem
 	err = json.NewDecoder(file).Decode(&inventoryItems)
@@ -156,7 +160,11 @@ func (repo *InventoryRepo) SaveInventory(inventoryItems []models.InventoryItem) 
 		slog.Error("Failed to create a new `inventory.json` file", "error", err)
 		return fmt.Errorf("failed to create a new `inventory.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `inventory.json` file", "error", err)
+		}
+	}()
 
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")

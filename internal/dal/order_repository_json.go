@@ -61,7 +61,11 @@ func (repo *OrderRepo) LoadOrders() ([]models.Order, error) {
 		slog.Error("Failed to open the `orders.json` file")
 		return nil, fmt.Errorf("failed to open the `orders.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `orders.json` file", "error", err)
+		}
+	}()
 
 	var orders []models.Order
 	err = json.NewDecoder(file).Decode(&orders)
@@ -193,7 +197,11 @@ func (repo *OrderRepo) SaveOrders(orders []models.Order) error {
 		slog.Error("Failed to create a new `orders.json` file", "error", err)
 		return fmt.Errorf("failed to create a new `orders.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `orders.json` file", "error", err)
+		}
+	}()
 
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")

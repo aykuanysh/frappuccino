@@ -59,7 +59,11 @@ func (repo *MenuRepo) LoadMenuItems() ([]models.MenuItem, error) {
 		slog.Error("Failed to open the `menu_items.json` file")
 		return nil, fmt.Errorf("failed to open the `menu_items.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `menu_items.json` file", "error", err)
+		}
+	}()
 
 	var menuItems []models.MenuItem
 	err = json.NewDecoder(file).Decode(&menuItems)
@@ -156,7 +160,11 @@ func (repo *MenuRepo) SaveMenuItems(menuItems []models.MenuItem) error {
 		slog.Error("Failed to create a new `menu_items.json` file", "error", err)
 		return fmt.Errorf("failed to create a new `menu_items.json` file: %v", err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			slog.Error("Failed to close `menu_items.json` file", "error", err)
+		}
+	}()
 
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")
