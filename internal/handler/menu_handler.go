@@ -10,7 +10,7 @@ import (
 )
 
 type MenuHandler struct {
-	service *service.MenuService
+	service service.MenuServiceInterface
 }
 
 func newMenuHandler(service *service.MenuService) *MenuHandler {

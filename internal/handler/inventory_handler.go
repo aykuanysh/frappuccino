@@ -9,7 +9,7 @@ import (
 )
 
 type InventoryHandler struct {
-	service *service.InventoryService
+	service service.InventoryServiceInterface
 }
 
 func newInventoryHandler(service *service.InventoryService) *InventoryHandler {

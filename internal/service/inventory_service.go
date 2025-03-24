@@ -9,7 +9,7 @@ import (
 )
 
 type InventoryService struct {
-	repo *dal.InventoryRepo
+	repo dal.InventoryRepository
 }
 
 func NewInventoryService(dataDir string) *InventoryService {

@@ -9,8 +9,8 @@ import (
 )
 
 type MenuService struct {
-	menuRepo      *dal.MenuRepo
-	inventoryRepo *dal.InventoryRepo
+	menuRepo      dal.MenuRepository
+	inventoryRepo dal.InventoryRepository
 }
 
 func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *MenuService {
