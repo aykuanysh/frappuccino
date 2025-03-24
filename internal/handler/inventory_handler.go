@@ -12,7 +12,7 @@ type InventoryHandler struct {
 	service *service.InventoryService
 }
 
-func NewInventoryHandler(service *service.InventoryService) *InventoryHandler {
+func newInventoryHandler(service *service.InventoryService) *InventoryHandler {
 	return &InventoryHandler{service: service}
 }
 

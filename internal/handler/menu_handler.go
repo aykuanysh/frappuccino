@@ -13,7 +13,7 @@ type MenuHandler struct {
 	service *service.MenuService
 }
 
-func NewMenuHandler(service *service.MenuService) *MenuHandler {
+func newMenuHandler(service *service.MenuService) *MenuHandler {
 	return &MenuHandler{service: service}
 }
 

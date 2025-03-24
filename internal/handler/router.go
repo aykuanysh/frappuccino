@@ -16,16 +16,16 @@ func RegisterRoutes(mux *http.ServeMux, dir string) {
 	inventoryRepo := dal.NewInventoryRepo(dir)
 
 	orderService := service.NewOrderService(orderRepo, menuRepo, inventoryRepo)
-	orderHandler := NewOrderHandler(orderService)
+	orderHandler := newOrderHandler(orderService)
 
 	menuService := service.NewMenuService(menuRepo, inventoryRepo)
-	menuHandler := NewMenuHandler(menuService)
+	menuHandler := newMenuHandler(menuService)
 
 	inventoryService := service.NewInventoryService(dir)
-	inventoryHandler := NewInventoryHandler(inventoryService)
+	inventoryHandler := newInventoryHandler(inventoryService)
 
 	reportService := service.NewReportService(orderRepo, menuRepo)
-	reportHandler := NewReportHandler(reportService)
+	reportHandler := newReportHandler(reportService)
 
 	mux.HandleFunc("POST /orders", orderHandler.CreateOrder)
 	mux.HandleFunc("GET /orders", orderHandler.GetAllOrders)
@@ -46,8 +46,8 @@ func RegisterRoutes(mux *http.ServeMux, dir string) {
 	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventoryItem)
 	mux.HandleFunc("DELETE /inventory/{id}", inventoryHandler.DeleteInventoryItem)
 
-	mux.HandleFunc("GET /reports/total-sales", reportHandler.GetTotalSales)
-	mux.HandleFunc("GET /reports/popular-items", reportHandler.GetPopularMenuItems)
+	mux.HandleFunc("GET /reports/total-sales", reportHandler.getTotalSales)
+	mux.HandleFunc("GET /reports/popular-items", reportHandler.getPopularMenuItems)
 }
 
 func jsonResponse(w http.ResponseWriter, status int, data interface{}) {

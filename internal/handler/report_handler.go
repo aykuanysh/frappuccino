@@ -6,14 +6,14 @@ import (
 	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 )
 
-type ReportHandler struct {
+type reportHandler struct {
 	service *service.ReportService
 }
 
-func NewReportHandler(service *service.ReportService) *ReportHandler {
-	return &ReportHandler{service: service}
+func newReportHandler(service *service.ReportService) *reportHandler {
+	return &reportHandler{service: service}
 }
 
-func (h *ReportHandler) GetTotalSales(w http.ResponseWriter, r *http.Request) {}
+func (h *reportHandler) getTotalSales(w http.ResponseWriter, r *http.Request) {}
 
-func (h *ReportHandler) GetPopularMenuItems(w http.ResponseWriter, r *http.Request) {}
+func (h *reportHandler) getPopularMenuItems(w http.ResponseWriter, r *http.Request) {}
