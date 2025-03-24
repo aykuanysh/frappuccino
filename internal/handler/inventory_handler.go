@@ -23,7 +23,7 @@ func (handler *InventoryHandler) CreateInventoryItem(w http.ResponseWriter, r *h
 		return
 	}
 
-	createdItem, err := handler.service.CreateInventoryItem(newInventoryItem.IngredientID, newInventoryItem.Name, newInventoryItem.Quantity, newInventoryItem.Unit)
+	createdItem, err := handler.service.CreateInventoryItem(newInventoryItem)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

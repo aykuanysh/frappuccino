@@ -17,21 +17,21 @@ func NewInventoryService(dataDir string) *InventoryService {
 	return &InventoryService{repo: repo}
 }
 
-func (service *InventoryService) CreateInventoryItem(ingredientID, name string, quantity float64, unit string) (models.InventoryItem, error) {
-	if ingredientID == "" || name == "" || quantity <= 0 {
+func (service *InventoryService) CreateInventoryItem(newItem models.InventoryItem) (models.InventoryItem, error) {
+	if newItem.IngredientID == "" || newItem.Name == "" || newItem.Quantity <= 0 {
 		return models.InventoryItem{}, fmt.Errorf("invalid input for inventory item")
 	}
 
-	_, err := service.repo.GetInventoryItemByID(ingredientID)
+	_, err := service.repo.GetInventoryItemByID(newItem.IngredientID)
 
 	if err == nil {
-		slog.Error("Attempted to create duplicate inventory item", "ingredient_id", ingredientID)
-		return models.InventoryItem{}, fmt.Errorf("inventory item with ingredient ID %s already exists", ingredientID)
+		slog.Error("Attempted to create duplicate inventory item", "ingredient_id", newItem.IngredientID)
+		return models.InventoryItem{}, fmt.Errorf("inventory item with ingredient ID %s already exists", newItem.IngredientID)
 	}
 
-	newItem, err := service.repo.CreateInventoryItem(ingredientID, name, quantity, unit)
+	newItem, err = service.repo.CreateInventoryItem(newItem.IngredientID, newItem.Name, newItem.Quantity, newItem.Unit)
 	if err != nil {
-		slog.Error("Failed to create inventory item", "ingredient_id", ingredientID, "error", err)
+		slog.Error("Failed to create inventory item", "error", err)
 		return models.InventoryItem{}, fmt.Errorf("failed to create inventory item: %w", err)
 	}
 

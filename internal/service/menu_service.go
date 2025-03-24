@@ -20,18 +20,18 @@ func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *M
 	}
 }
 
-func (service *MenuService) CreateMenuItem(itemID, name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
-	if itemID == "" || name == "" || price <= 0 {
+func (service *MenuService) CreateMenuItem(newItem models.MenuItem) (models.MenuItem, error) {
+	if newItem.ID == "" || newItem.Name == "" || newItem.Price <= 0 {
 		return models.MenuItem{}, fmt.Errorf("invalid input for menu item")
 	}
 
-	_, err := service.menuRepo.GetMenuItemByID(itemID)
+	_, err := service.menuRepo.GetMenuItemByID(newItem.ID)
 	if err == nil {
-		slog.Error("Attempted to create duplicate menu item", "menu_item_id", itemID)
-		return models.MenuItem{}, fmt.Errorf("menu item with ID %s already exists", itemID)
+		slog.Error("Attempted to create duplicate menu item", "menu_item_id", newItem.ID)
+		return models.MenuItem{}, fmt.Errorf("menu item with ID %s already exists", newItem.ID)
 	}
 
-	for _, ingredient := range ingredients {
+	for _, ingredient := range newItem.Ingredients {
 		_, err := service.inventoryRepo.GetInventoryItemByID(ingredient.IngredientID)
 		if err != nil {
 			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredient.IngredientID)
@@ -39,9 +39,9 @@ func (service *MenuService) CreateMenuItem(itemID, name, description string, pri
 		}
 	}
 
-	newItem, err := service.menuRepo.CreateMenuItem(itemID, name, description, price, ingredients)
+	newItem, err = service.menuRepo.CreateMenuItem(newItem.ID, newItem.Name, newItem.Description, newItem.Price, newItem.Ingredients)
 	if err != nil {
-		slog.Error("Failed to create menu item", "menu_item_id", itemID, "error", err)
+		slog.Error("Failed to create menu item", "error", err)
 		return models.MenuItem{}, fmt.Errorf("failed to create menu item: %w", err)
 	}
 

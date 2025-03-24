@@ -23,6 +23,14 @@ func (handler *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Reques
 		jsonResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+
+	newMenuItem, err := handler.service.CreateMenuItem(newMenuItem)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, newMenuItem)
 }
 
 func (handler *MenuHandler) GetAllMenuItems(w http.ResponseWriter, r *http.Request) {
