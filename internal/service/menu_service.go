@@ -21,8 +21,8 @@ func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *M
 }
 
 func (service *MenuService) CreateMenuItem(newItem models.MenuItem) (models.MenuItem, error) {
-	if newItem.ID == "" || newItem.Name == "" || newItem.Price <= 0 {
-		return models.MenuItem{}, fmt.Errorf("invalid input for menu item")
+	if err := validateMenuItemInput(newItem); err != nil {
+		return models.MenuItem{}, err
 	}
 
 	_, err := service.menuRepo.GetMenuItemByID(newItem.ID)
@@ -68,8 +68,8 @@ func (service *MenuService) GetMenuItem(itemID string) (models.MenuItem, error) 
 }
 
 func (service *MenuService) UpdateMenuItem(itemID string, updatedMenuItem models.MenuItem) (models.MenuItem, error) {
-	if updatedMenuItem.Name == "" || updatedMenuItem.Price <= 0 {
-		return models.MenuItem{}, fmt.Errorf("invalid data for updating menu item")
+	if err := validateMenuItemInput(updatedMenuItem); err != nil {
+		return models.MenuItem{}, err
 	}
 
 	existingItem, err := service.menuRepo.GetMenuItemByID(itemID)
@@ -111,5 +111,23 @@ func (service *MenuService) DeleteMenuItem(itemID string) error {
 	}
 
 	slog.Info("Menu item deleted successfully", "menu_item_id", itemID)
+	return nil
+}
+
+func validateMenuItemInput(item models.MenuItem) error {
+	if item.ID == "" || item.Name == "" {
+		return fmt.Errorf("menu item ID and name must not be empty")
+	}
+	if item.Price <= 0 {
+		return fmt.Errorf("price must be greater than zero")
+	}
+	if len(item.Ingredients) == 0 {
+		return fmt.Errorf("menu item must contain at least one ingredient")
+	}
+	for _, ing := range item.Ingredients {
+		if ing.IngredientID == "" || ing.Quantity <= 0 {
+			return fmt.Errorf("invalid ingredient: ID and quantity must be valid")
+		}
+	}
 	return nil
 }

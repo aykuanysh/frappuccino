@@ -25,8 +25,8 @@ func NewOrderService(repo dal.OrderRepository, menuRepo dal.MenuRepository, inve
 }
 
 func (service *OrderService) CreateOrder(customerName string, items []models.OrderItem) (models.Order, error) {
-	if customerName == "" || len(items) == 0 {
-		return models.Order{}, fmt.Errorf("invalid input: customer name and items are required")
+	if err := validateOrderInput(customerName, items); err != nil {
+		return models.Order{}, err
 	}
 
 	// Validate that all ordered products exist in the menu
@@ -106,8 +106,8 @@ func (service *OrderService) GetOrderByID(orderID string) (models.Order, error) 
 }
 
 func (service *OrderService) UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error) {
-	if orderID == "" || updatedOrder.CustomerName == "" || len(updatedOrder.Items) == 0 {
-		return models.Order{}, fmt.Errorf("invalid input: order ID, customer name and items are required")
+	if err := validateOrderInput(updatedOrder.CustomerName, updatedOrder.Items); err != nil {
+		return models.Order{}, err
 	}
 
 	_, err := service.repo.GetOrderByID(orderID)
@@ -176,4 +176,19 @@ func (service *OrderService) CloseOrder(orderID string) (models.Order, error) {
 
 	slog.Info("Order closed successfully", "order_id", orderID)
 	return updatedOrder, nil
+}
+
+func validateOrderInput(customerName string, items []models.OrderItem) error {
+	if customerName == "" {
+		return fmt.Errorf("customer name must not be empty")
+	}
+	if len(items) == 0 {
+		return fmt.Errorf("order must contain at least one item")
+	}
+	for _, item := range items {
+		if item.ProductID == "" || item.Quantity <= 0 {
+			return fmt.Errorf("each order item must have valid product ID and quantity > 0")
+		}
+	}
+	return nil
 }

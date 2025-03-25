@@ -18,8 +18,8 @@ func NewInventoryService(dataDir string) *InventoryService {
 }
 
 func (service *InventoryService) CreateInventoryItem(newItem models.InventoryItem) (models.InventoryItem, error) {
-	if newItem.IngredientID == "" || newItem.Name == "" || newItem.Quantity <= 0 {
-		return models.InventoryItem{}, fmt.Errorf("invalid input for inventory item")
+	if err := validateInventoryItemInput(newItem); err != nil {
+		return models.InventoryItem{}, err
 	}
 
 	_, err := service.repo.GetInventoryItemByID(newItem.IngredientID)
@@ -58,8 +58,8 @@ func (service *InventoryService) GetInventoryItem(itemID string) (models.Invento
 }
 
 func (service *InventoryService) UpdateInventoryItem(itemID string, updatedItem models.InventoryItem) (models.InventoryItem, error) {
-	if updatedItem.IngredientID == "" || updatedItem.Name == "" || updatedItem.Quantity <= 0 {
-		return models.InventoryItem{}, fmt.Errorf("invalid data for updating inventory item")
+	if err := validateInventoryItemInput(updatedItem); err != nil {
+		return models.InventoryItem{}, err
 	}
 
 	existingItem, err := service.repo.GetInventoryItemByID(itemID)
@@ -93,5 +93,15 @@ func (service *InventoryService) DeleteInventoryItem(itemID string) error {
 	}
 
 	slog.Info("Inventory item deleted successfully", "ingredient_id", itemID)
+	return nil
+}
+
+func validateInventoryItemInput(item models.InventoryItem) error {
+	if item.IngredientID == "" || item.Name == "" || item.Unit == "" {
+		return fmt.Errorf("ingredient ID, name, and unit must not be empty")
+	}
+	if item.Quantity <= 0 {
+		return fmt.Errorf("quantity must be greater than zero")
+	}
 	return nil
 }
