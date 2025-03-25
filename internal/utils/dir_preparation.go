@@ -53,10 +53,16 @@ func isValidDirectoryName(name string) (bool, error) {
 	return true, nil
 }
 
-// Sets up the data directory in the current working directory and creates empty JSON files with [] if missing
 func prepareDir(dirName string) error {
-	// Use dirName directly — relative to the working directory (no need for project root)
-	dataPath := filepath.Clean(dirName)
+	// Get path to executable (inside cmd/)
+	exePath, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("failed to get executable path: %w", err)
+	}
+
+	// Go one level up from cmd/ to project root
+	projectRoot := filepath.Dir(filepath.Dir(exePath))
+	dataPath := filepath.Join(projectRoot, dirName)
 
 	// If directory exists — remove it
 	if _, err := os.Stat(dataPath); err == nil {
@@ -67,12 +73,12 @@ func prepareDir(dirName string) error {
 		return fmt.Errorf("failed to check directory status: %w", err)
 	}
 
-	// Create the directory
+	// Create new data directory
 	if err := os.MkdirAll(dataPath, 0o766); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 
-	// Create empty JSON files with valid array: []
+	// Create valid empty JSON files with []
 	for _, fileName := range []string{"orders.json", "menu_items.json", "inventory.json"} {
 		filePath := filepath.Join(dataPath, fileName)
 		if err := os.WriteFile(filePath, []byte("[]"), 0o644); err != nil {
