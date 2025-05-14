@@ -1,4 +1,5 @@
 # Binaries
+hot-coffee
 cmd/hot-coffee
 
 # JSON data files
@@ -9,3 +10,5 @@ data/
 
 # IDE files
 .idea/
+.repomix
+repomix-output.txt
