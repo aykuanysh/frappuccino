@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"database/sql"
 	"encoding/json"
 	"frappuccino/internal/dal"
 	"frappuccino/internal/service"
@@ -9,7 +10,7 @@ import (
 )
 
 // RegisterRoutes регистрирует все маршруты API
-func RegisterRoutes(mux *http.ServeMux, dir string) {
+func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 	orderRepo := dal.NewOrderRepo(dir)
 	menuRepo := dal.NewMenuRepo(dir)
 	inventoryRepo := dal.NewInventoryRepo(dir)

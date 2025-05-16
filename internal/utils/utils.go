@@ -9,16 +9,15 @@ import (
 
 // Prints the usage function
 func PrintUsage() {
-	fmt.Println(`Coffee Shop Management System
+	fmt.Println(`Frappuccino Coffee Shop API
 
 Usage:
-  hot-coffee [--port <N>] [--dir <S>] 
-  hot-coffee --help
+  frappuccino [--port <N>] 
+  frappuccino --help
 
 Options:
   --help       Show this screen.
-  --port N     Port number.
-  --dir S      Path to the data directory.`)
+  --port N     Port number for the server (default: 8080).`)
 }
 
 // Validate the port number
@@ -38,10 +37,7 @@ func isValidPort(portFlag string) (bool, error) {
 // Create and initialize the logger
 func InitializeLogger() *slog.Logger {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-
 	slog.SetDefault(logger)
-
 	logger.Info("Logger initialized")
-
 	return logger
 }

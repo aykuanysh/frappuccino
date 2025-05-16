@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"frappuccino/internal/db"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/utils"
 	"net/http"
@@ -11,7 +12,8 @@ import (
 func main() {
 	logger := utils.InitializeLogger()
 
-	port, dir, help, err := utils.ProcessFlags()
+	// Обработка флагов (без --dir)
+	port, help, err := utils.ProcessFlags()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error processing flags: %v\n", err)
 		utils.PrintUsage()
@@ -23,11 +25,22 @@ func main() {
 		os.Exit(0)
 	}
 
-	mux := http.NewServeMux()
-	handler.RegisterRoutes(mux, dir)
+	// Подключение к PostgreSQL
+	conn, err := db.Connect()
+	if err != nil {
+		logger.Error("Database connection failed: " + err.Error())
+		os.Exit(1)
+	}
+	defer conn.Close()
 
-	logger.Info("Starting hot-coffee server", "port", port, "data_dir", dir)
+	// Регистрация маршрутов
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux, conn)
+
+	// Запуск сервера
+	logger.Info("Starting frappuccino server", "port", port)
 	logger.Info("Server is listening", "address", "http://localhost:"+port)
+
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
 		logger.Error("Server encountered an issue: " + err.Error())
 	}
