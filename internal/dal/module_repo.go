@@ -16,7 +16,6 @@ type MenuRepository interface {
 	GetMenuItemByID(menuItemID string) (models.MenuItem, error)
 	UpdateMenuItem(itemID string, updatedMenuItem models.MenuItem) (models.MenuItem, error)
 	DeleteMenuItem(itemID string) error
-	SaveMenuItems([]models.MenuItem) error
 }
 
 type OrderRepository interface {
