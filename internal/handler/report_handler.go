@@ -1,9 +1,8 @@
 package handler
 
 import (
+	"frappuccino/internal/service"
 	"net/http"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 )
 
 type reportHandler struct {

@@ -2,11 +2,10 @@ package handler
 
 import (
 	"encoding/json"
+	"frappuccino/internal/dal"
+	"frappuccino/internal/service"
 	"log/slog"
 	"net/http"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
-	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 )
 
 // RegisterRoutes регистрирует все маршруты API

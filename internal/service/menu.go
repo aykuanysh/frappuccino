@@ -1,6 +1,6 @@
 package service
 
-import "git.platform.alem.school/amibragim/hot-coffee/models"
+import "frappuccino/models"
 
 type MenuServiceInterface interface {
 	CreateMenuItem(newItem models.MenuItem) (models.MenuItem, error)

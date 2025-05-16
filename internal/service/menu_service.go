@@ -2,10 +2,9 @@ package service
 
 import (
 	"fmt"
+	"frappuccino/internal/dal"
+	"frappuccino/models"
 	"log/slog"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
-	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
 type MenuService struct {

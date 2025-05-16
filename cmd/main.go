@@ -2,11 +2,10 @@ package main
 
 import (
 	"fmt"
+	"frappuccino/internal/handler"
+	"frappuccino/internal/utils"
 	"net/http"
 	"os"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/handler"
-	"git.platform.alem.school/amibragim/hot-coffee/internal/utils"
 )
 
 func main() {

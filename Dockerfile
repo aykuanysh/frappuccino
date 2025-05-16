@@ -2,12 +2,14 @@ FROM golang:1.23
 
 WORKDIR /app
 
-COPY . .
-
+# Только go.mod — если go.sum отсутствует
+COPY go.mod ./
 RUN go mod tidy
 
-RUN go build -o main .
+COPY . .
+
+WORKDIR /app/cmd
+RUN go build -o /app/main .
 
 EXPOSE 8080
-
-CMD ["./frappuccino"]
+CMD ["/app/main", "--port", "8080"]

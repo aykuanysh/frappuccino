@@ -2,11 +2,9 @@ package handler
 
 import (
 	"encoding/json"
+	"frappuccino/internal/service"
+	"frappuccino/models"
 	"net/http"
-
-	"git.platform.alem.school/amibragim/hot-coffee/models"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/service"
 )
 
 type MenuHandler struct {

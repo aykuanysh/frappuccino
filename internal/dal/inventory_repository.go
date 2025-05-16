@@ -1,6 +1,6 @@
 package dal
 
-import "git.platform.alem.school/amibragim/hot-coffee/models"
+import "frappuccino/models"
 
 type InventoryRepository interface {
 	CreateInventoryItem(ingredientID, name string, quantity float64, unit string) (models.InventoryItem, error)

@@ -2,9 +2,8 @@ package service
 
 import (
 	"fmt"
+	"frappuccino/internal/dal"
 	"log/slog"
-
-	"git.platform.alem.school/amibragim/hot-coffee/internal/dal"
 )
 
 type ReportService struct {

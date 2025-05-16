@@ -1,6 +1,6 @@
 package dal
 
-import "git.platform.alem.school/amibragim/hot-coffee/models"
+import "frappuccino/models"
 
 type OrderRepository interface {
 	CreateOrder(customerName, status, createdAt string, items []models.OrderItem) (models.Order, error)

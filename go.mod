@@ -1,3 +1,3 @@
-module git.platform.alem.school/amibragim/hot-coffee
+module frappuccino
 
 go 1.22

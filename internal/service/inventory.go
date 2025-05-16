@@ -1,6 +1,6 @@
 package service
 
-import "git.platform.alem.school/amibragim/hot-coffee/models"
+import "frappuccino/models"
 
 type InventoryServiceInterface interface {
 	CreateInventoryItem(newItem models.InventoryItem) (models.InventoryItem, error)

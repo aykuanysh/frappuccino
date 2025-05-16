@@ -1,6 +1,6 @@
 package service
 
-import "git.platform.alem.school/amibragim/hot-coffee/models"
+import "frappuccino/models"
 
 type OrderServiceInterface interface {
 	CreateOrder(customerName string, items []models.OrderItem) (models.Order, error)

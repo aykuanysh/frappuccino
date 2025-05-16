@@ -3,12 +3,11 @@ package dal
 import (
 	"encoding/json"
 	"fmt"
+	"frappuccino/models"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
-
-	"git.platform.alem.school/amibragim/hot-coffee/models"
 )
 
 type InventoryRepo struct {
