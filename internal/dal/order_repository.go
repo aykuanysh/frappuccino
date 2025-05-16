@@ -10,8 +10,8 @@ type OrderRepoPostgres struct {
 	db *sql.DB
 }
 
-func NewOrderRepo(db *sql.DB) *MenuRepoPostgres {
-	return &MenuRepoPostgres{db: db}
+func NewOrderRepo(db *sql.DB) *OrderRepoPostgres {
+	return &OrderRepoPostgres{db: db}
 }
 
 func (r *OrderRepoPostgres) CreateOrder(customerName, status, createdAt string, items []models.OrderItem) (models.Order, error) {

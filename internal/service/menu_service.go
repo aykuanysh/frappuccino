@@ -12,7 +12,7 @@ type MenuService struct {
 	inventoryRepo dal.InventoryRepository
 }
 
-func NewMenuService(menuRepo *dal.MenuRepo, inventoryRepo *dal.InventoryRepo) *MenuService {
+func NewMenuService(menuRepo dal.MenuRepository, inventoryRepo dal.InventoryRepository) *MenuService {
 	return &MenuService{
 		menuRepo:      menuRepo,
 		inventoryRepo: inventoryRepo,
