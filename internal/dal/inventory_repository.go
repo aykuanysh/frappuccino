@@ -8,5 +8,4 @@ type InventoryRepository interface {
 	GetInventoryItemByID(itemID string) (models.InventoryItem, error)
 	UpdateInventoryItem(itemID string, updatedInventoryItem models.InventoryItem) (models.InventoryItem, error)
 	DeleteInventoryItem(itemID string) error
-	SaveInventory(inventoryItems []models.InventoryItem) error
 }

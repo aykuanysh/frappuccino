@@ -1,6 +1,7 @@
 package service
 
 import (
+	"database/sql"
 	"fmt"
 	"frappuccino/internal/dal"
 	"frappuccino/models"
@@ -11,8 +12,8 @@ type InventoryService struct {
 	repo dal.InventoryRepository
 }
 
-func NewInventoryService(dataDir string) *InventoryService {
-	repo := dal.NewInventoryRepo(dataDir)
+func NewInventoryService(db *sql.DB) *InventoryService {
+	repo := dal.NewInventoryRepo(db)
 	return &InventoryService{repo: repo}
 }
 

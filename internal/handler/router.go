@@ -11,9 +11,9 @@ import (
 
 // RegisterRoutes регистрирует все маршруты API
 func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
-	orderRepo := dal.NewOrderRepo(dir)
-	menuRepo := dal.NewMenuRepo(dir)
-	inventoryRepo := dal.NewInventoryRepo(dir)
+	orderRepo := dal.NewOrderRepo(db)
+	menuRepo := dal.NewMenuRepo(db)
+	inventoryRepo := dal.NewInventoryRepo(db)
 
 	orderService := service.NewOrderService(orderRepo, menuRepo, inventoryRepo)
 	orderHandler := newOrderHandler(orderService)
@@ -21,7 +21,7 @@ func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 	menuService := service.NewMenuService(menuRepo, inventoryRepo)
 	menuHandler := newMenuHandler(menuService)
 
-	inventoryService := service.NewInventoryService(dir)
+	inventoryService := service.NewInventoryService(db)
 	inventoryHandler := newInventoryHandler(inventoryService)
 
 	reportService := service.NewReportService(orderRepo, menuRepo)
