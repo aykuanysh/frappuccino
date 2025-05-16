@@ -2,11 +2,12 @@ package main
 
 import (
 	"fmt"
+	"net/http"
+	"os"
+
 	"frappuccino/internal/db"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/utils"
-	"net/http"
-	"os"
 )
 
 func main() {
