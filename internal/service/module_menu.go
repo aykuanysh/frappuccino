@@ -30,4 +30,5 @@ type OrderServiceInterface interface {
 type ReportServiceInterface interface {
 	GetTotalSales() (float64, error)
 	GetPopularMenuItems() (map[string]int, error)
+	GetNumberOfOrderedItems(startDate, endDate string) (map[string]int, error)
 }

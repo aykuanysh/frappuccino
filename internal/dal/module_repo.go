@@ -25,4 +25,5 @@ type OrderRepository interface {
 	UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error)
 	DeleteOrder(orderID string) error
 	CloseOrder(orderID string) (models.Order, error)
+	GetOrderedItemCounts(startDate, endDate string) (map[string]int, error)
 }

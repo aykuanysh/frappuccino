@@ -154,3 +154,34 @@ func (r *OrderRepoPostgres) CloseOrder(orderID string) (models.Order, error) {
 	}
 	return r.GetOrderByID(orderID)
 }
+
+func (r *OrderRepoPostgres) GetOrderedItemCounts(startDate, endDate string) (map[string]int, error) {
+	query := `
+		SELECT mi.name, SUM(oi.quantity) AS total_quantity
+		FROM order_items oi
+		JOIN orders o ON oi.order_id = o.order_id
+		JOIN menu_items mi ON oi.menu_item_id = mi.id
+		WHERE ($1 = '' OR o.created_at::date >= $1::date)
+		  AND ($2 = '' OR o.created_at::date <= $2::date)
+		GROUP BY mi.name
+		ORDER BY total_quantity DESC;
+	`
+
+	rows, err := r.db.Query(query, startDate, endDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	counts := make(map[string]int)
+	for rows.Next() {
+		var name string
+		var quantity int
+		if err := rows.Scan(&name, &quantity); err != nil {
+			return nil, err
+		}
+		counts[name] = quantity
+	}
+
+	return counts, nil
+}

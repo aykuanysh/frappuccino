@@ -53,3 +53,7 @@ func (service *ReportService) GetPopularMenuItems() (map[string]int, error) {
 
 	return popularItems, nil
 }
+
+func (s *ReportService) GetNumberOfOrderedItems(startDate, endDate string) (map[string]int, error) {
+	return s.orderRepo.GetOrderedItemCounts(startDate, endDate)
+}

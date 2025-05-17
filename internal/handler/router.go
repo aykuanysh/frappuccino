@@ -33,6 +33,7 @@ func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 	mux.HandleFunc("PUT /orders/{id}", orderHandler.UpdateOrder)
 	mux.HandleFunc("DELETE /orders/{id}", orderHandler.DeleteOrder)
 	mux.HandleFunc("POST /orders/{id}/close", orderHandler.CloseOrder)
+	mux.HandleFunc("GET /orders/numberOfOrderedItems", reportHandler.getNumberOfOrderedItems)
 
 	mux.HandleFunc("POST /menu", menuHandler.CreateMenuItem)
 	mux.HandleFunc("GET /menu", menuHandler.GetAllMenuItems)

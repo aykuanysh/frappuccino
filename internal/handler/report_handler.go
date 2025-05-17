@@ -32,3 +32,16 @@ func (handler *reportHandler) getPopularMenuItems(w http.ResponseWriter, r *http
 
 	jsonResponse(w, http.StatusOK, popularItems)
 }
+
+func (handler *reportHandler) getNumberOfOrderedItems(w http.ResponseWriter, r *http.Request) {
+	startDate := r.URL.Query().Get("startDate")
+	endDate := r.URL.Query().Get("endDate")
+
+	result, err := handler.service.GetNumberOfOrderedItems(startDate, endDate)
+	if err != nil {
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	jsonResponse(w, http.StatusOK, result)
+}
