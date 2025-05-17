@@ -1,5 +1,5 @@
 -- ENUM Types
-CREATE TYPE order_status AS ENUM ('PENDING', 'CANCELED', 'CLOSED');
+CREATE TYPE order_status AS ENUM ('PENDING', 'CANCELED', 'CLOSED', 'OPEN');
 CREATE TYPE unit_type AS ENUM ('G', 'KG', 'ML', 'L', 'UNIT', 'PACK', 'BOTTLE', 'CAN');
 CREATE TYPE transaction_type AS ENUM ('INITIAL_STOCK', 'PURCHASE', 'RETURN', 'SALE', 'WASTE', 'ADJUSTMENT');
 
@@ -19,6 +19,8 @@ CREATE TABLE menu_items (
     name TEXT NOT NULL UNIQUE,
     description TEXT NOT NULL,
     category TEXT,
+    tags TEXT[] DEFAULT '{}',
+    allergens TEXT[] DEFAULT '{}',
     price DECIMAL(10,2) NOT NULL CHECK(price >= 0),
     metadata JSONB,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -70,19 +72,23 @@ CREATE TABLE inventory_transactions (
     inventory_id INTEGER REFERENCES inventory(inventory_id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL CHECK(quantity >= 0),
     transaction_type transaction_type NOT NULL,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
 -- Indexes
 
--- Speeds up filtering by status or customer
+-- Speeds up filtering by status, customer or JSON keys
 CREATE INDEX idx_orders_status ON orders(status);
 CREATE INDEX idx_orders_customer_name ON orders(customer_name);
+CREATE INDEX idx_order_items_customization ON order_items USING GIN (customization jsonb_path_ops);
+CREATE INDEX idx_menu_items_metadata ON menu_items USING GIN (metadata jsonb_path_ops);
 
 -- For fast joins
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX idx_order_items_menu_item_id ON order_items(menu_item_id);
+CREATE INDEX idx_menu_item_ingredients_menu_id ON menu_item_ingredients(menu_item_id);
+CREATE INDEX idx_menu_item_ingredients_inventory_id ON menu_item_ingredients(inventory_id);
 
 -- For analytics
 CREATE INDEX idx_order_status_history_order_id ON order_status_history(order_id);
