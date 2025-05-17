@@ -2,7 +2,7 @@
 -- ENUM Types
 -- =============================
 CREATE TYPE order_status AS ENUM ('PENDING', 'CANCELED', 'CLOSED', 'OPEN');
-CREATE TYPE unit_type AS ENUM ('G', 'KG', 'ML', 'L', 'UNIT', 'PACK', 'BOTTLE', 'CAN');
+CREATE TYPE unit_type AS ENUM ('G', 'ML', 'UNIT');
 CREATE TYPE transaction_type AS ENUM ('INITIAL_STOCK', 'PURCHASE', 'RETURN', 'SALE', 'WASTE', 'ADJUSTMENT');
 
 
@@ -59,8 +59,8 @@ CREATE TABLE order_items (
 
 -- 5. menu_item_ingredients - junction table between menu items and ingredients
 CREATE TABLE menu_item_ingredients (
-    inventory_id INTEGER REFERENCES inventory(inventory_id) ON DELETE CASCADE,
     menu_item_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
+    inventory_id INTEGER REFERENCES inventory(inventory_id) ON DELETE CASCADE,
     ingredient_amount INTEGER NOT NULL CHECK(ingredient_amount > 0),
     PRIMARY KEY (inventory_id, menu_item_id)
 );
@@ -139,7 +139,7 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 -- For JOINs (menu item relation)
 CREATE INDEX idx_order_items_menu_item_id ON order_items(menu_item_id);
 
--- For filtering both at once (composite index)
+-- For filtering both order_id and menu_item_id at once (composite index)
 CREATE INDEX idx_order_items_orderid_menuid ON order_items(order_id, menu_item_id);
 
 -- For querying/filtering customization fields
@@ -155,7 +155,8 @@ CREATE INDEX idx_menu_item_ingredients_menu_id ON menu_item_ingredients(menu_ite
 -- For joining: from ingredient to menu items
 CREATE INDEX idx_menu_item_ingredients_inventory_id ON menu_item_ingredients(inventory_id);
 
-
+-- For filtering both menu_item_id and inventory_id at once (composite index)
+CREATE INDEX idx_menu_item_ingredients_order ON menu_item_ingredients (menu_item_id ASC, inventory_id ASC);
 
 -- 6. order_status_history
 
