@@ -1,3 +1,5 @@
+BEGIN TRANSACTION;
+
 INSERT INTO inventory (inventory_id, name, quantity, unit, created_at, updated_at) VALUES
 (1, 'Espresso Beans', 24000, 'G', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'Milk', 41000, 'ML', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -229,3 +231,5 @@ INSERT INTO price_history VALUES
 (8, 8, 4.35, 5.42, '2025-05-17T07:01:34.009968'),
 (9, 9, 2.66, 6.7, '2025-05-17T07:01:34.009968'),
 (10, 10, 3.66, 7.85, '2025-05-17T07:01:34.009968');
+
+COMMIT;
