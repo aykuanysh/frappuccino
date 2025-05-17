@@ -47,7 +47,12 @@ func (service *ReportService) GetPopularMenuItems() (map[string]int, error) {
 	popularItems := make(map[string]int)
 	for _, order := range orders {
 		for _, item := range order.Items {
-			popularItems[item.ProductID] += item.Quantity
+			menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
+			if err != nil {
+				slog.Warn("Menu item not found for order item", "product_id", item.ProductID)
+				continue
+			}
+			popularItems[menuItem.Name] += item.Quantity
 		}
 	}
 

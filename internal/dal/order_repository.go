@@ -3,7 +3,6 @@ package dal
 import (
 	"database/sql"
 	"frappuccino/models"
-	"time"
 )
 
 type OrderRepoPostgres struct {
@@ -21,16 +20,15 @@ func (r *OrderRepoPostgres) CreateOrder(customerName, status, createdAt string, 
 	}
 	defer tx.Rollback()
 
-	orderID := "order_" + time.Now().Format("20060102150405")
-
-	_, err = tx.Exec(`INSERT INTO orders (order_id, customer_name, status, created_at) VALUES ($1, $2, $3, $4)`,
-		orderID, customerName, status, createdAt)
+	var orderID int
+	err = tx.QueryRow(`INSERT INTO orders (customer_name, status, created_at) VALUES ($1, $2, $3) RETURNING order_id`,
+		customerName, status, createdAt).Scan(&orderID)
 	if err != nil {
 		return models.Order{}, err
 	}
 
 	for _, item := range items {
-		_, err := tx.Exec(`INSERT INTO order_items (order_id, product_id, quantity) VALUES ($1, $2, $3)`,
+		_, err := tx.Exec(`INSERT INTO order_items (order_id, menu_item_id, quantity) VALUES ($1, $2, $3)`,
 			orderID, item.ProductID, item.Quantity)
 		if err != nil {
 			return models.Order{}, err
@@ -64,10 +62,11 @@ func (r *OrderRepoPostgres) LoadOrders() ([]models.Order, error) {
 			return nil, err
 		}
 
-		itemRows, err := r.db.Query(`SELECT product_id, quantity FROM order_items WHERE order_id = $1`, o.ID)
+		itemRows, err := r.db.Query(`SELECT menu_item_id, quantity FROM order_items WHERE order_id = $1`, o.ID)
 		if err != nil {
 			return nil, err
 		}
+		defer itemRows.Close()
 
 		for itemRows.Next() {
 			var item models.OrderItem
@@ -76,14 +75,13 @@ func (r *OrderRepoPostgres) LoadOrders() ([]models.Order, error) {
 			}
 			o.Items = append(o.Items, item)
 		}
-		itemRows.Close()
 
 		orders = append(orders, o)
 	}
 	return orders, nil
 }
 
-func (r *OrderRepoPostgres) GetOrderByID(orderID string) (models.Order, error) {
+func (r *OrderRepoPostgres) GetOrderByID(orderID int) (models.Order, error) {
 	var o models.Order
 	err := r.db.QueryRow(`SELECT order_id, customer_name, status, created_at FROM orders WHERE order_id = $1`, orderID).
 		Scan(&o.ID, &o.CustomerName, &o.Status, &o.CreatedAt)
@@ -91,7 +89,7 @@ func (r *OrderRepoPostgres) GetOrderByID(orderID string) (models.Order, error) {
 		return models.Order{}, err
 	}
 
-	rows, err := r.db.Query(`SELECT product_id, quantity FROM order_items WHERE order_id = $1`, orderID)
+	rows, err := r.db.Query(`SELECT menu_item_id, quantity FROM order_items WHERE order_id = $1`, orderID)
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -108,7 +106,7 @@ func (r *OrderRepoPostgres) GetOrderByID(orderID string) (models.Order, error) {
 	return o, nil
 }
 
-func (r *OrderRepoPostgres) UpdateOrder(orderID string, updated models.Order) (models.Order, error) {
+func (r *OrderRepoPostgres) UpdateOrder(orderID int, updated models.Order) (models.Order, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return models.Order{}, err
@@ -127,7 +125,7 @@ func (r *OrderRepoPostgres) UpdateOrder(orderID string, updated models.Order) (m
 	}
 
 	for _, item := range updated.Items {
-		_, err := tx.Exec(`INSERT INTO order_items (order_id, product_id, quantity) VALUES ($1, $2, $3)`,
+		_, err := tx.Exec(`INSERT INTO order_items (order_id, menu_item_id, quantity) VALUES ($1, $2, $3)`,
 			orderID, item.ProductID, item.Quantity)
 		if err != nil {
 			return models.Order{}, err
@@ -142,13 +140,13 @@ func (r *OrderRepoPostgres) UpdateOrder(orderID string, updated models.Order) (m
 	return updated, nil
 }
 
-func (r *OrderRepoPostgres) DeleteOrder(orderID string) error {
+func (r *OrderRepoPostgres) DeleteOrder(orderID int) error {
 	_, err := r.db.Exec(`DELETE FROM orders WHERE order_id = $1`, orderID)
 	return err
 }
 
-func (r *OrderRepoPostgres) CloseOrder(orderID string) (models.Order, error) {
-	_, err := r.db.Exec(`UPDATE orders SET status = 'closed' WHERE order_id = $1`, orderID)
+func (r *OrderRepoPostgres) CloseOrder(orderID int) (models.Order, error) {
+	_, err := r.db.Exec(`UPDATE orders SET status = 'CLOSED' WHERE order_id = $1`, orderID)
 	if err != nil {
 		return models.Order{}, err
 	}

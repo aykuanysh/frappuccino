@@ -5,17 +5,17 @@ import "frappuccino/models"
 type InventoryServiceInterface interface {
 	CreateInventoryItem(newItem models.InventoryItem) (models.InventoryItem, error)
 	GetAllInventoryItems() ([]models.InventoryItem, error)
-	GetInventoryItem(itemID string) (models.InventoryItem, error)
-	UpdateInventoryItem(itemID string, updatedItem models.InventoryItem) (models.InventoryItem, error)
-	DeleteInventoryItem(itemID string) error
+	GetInventoryItem(itemID int) (models.InventoryItem, error)
+	UpdateInventoryItem(itemID int, updatedItem models.InventoryItem) (models.InventoryItem, error)
+	DeleteInventoryItem(itemID int) error
 }
 
 type MenuServiceInterface interface {
-	CreateMenuItem(newItem models.MenuItem) (models.MenuItem, error)
+	CreateMenuItem(models.MenuItem) (models.MenuItem, error)
 	GetAllMenuItems() ([]models.MenuItem, error)
-	GetMenuItem(itemID string) (models.MenuItem, error)
-	UpdateMenuItem(itemID string, updatedMenuItem models.MenuItem) (models.MenuItem, error)
-	DeleteMenuItem(itemID string) error
+	GetMenuItem(itemID int) (models.MenuItem, error)
+	UpdateMenuItem(itemID int, updated models.MenuItem) (models.MenuItem, error)
+	DeleteMenuItem(itemID int) error
 }
 
 type OrderServiceInterface interface {

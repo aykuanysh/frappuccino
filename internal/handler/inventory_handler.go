@@ -5,13 +5,14 @@ import (
 	"frappuccino/internal/service"
 	"frappuccino/models"
 	"net/http"
+	"strconv"
 )
 
 type InventoryHandler struct {
 	service service.InventoryServiceInterface
 }
 
-func newInventoryHandler(service *service.InventoryService) *InventoryHandler {
+func newInventoryHandler(service service.InventoryServiceInterface) *InventoryHandler {
 	return &InventoryHandler{service: service}
 }
 
@@ -42,7 +43,13 @@ func (handler *InventoryHandler) GetAllInventoryItems(w http.ResponseWriter, r *
 }
 
 func (handler *InventoryHandler) GetInventoryItemByID(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid inventory ID"})
+		return
+	}
+
 	inventoryItem, err := handler.service.GetInventoryItem(id)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -53,14 +60,20 @@ func (handler *InventoryHandler) GetInventoryItemByID(w http.ResponseWriter, r *
 }
 
 func (handler *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid inventory ID"})
+		return
+	}
+
 	var updatedItem models.InventoryItem
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&updatedItem); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
 		return
 	}
 
-	id := r.PathValue("id")
-	updatedItem, err := handler.service.UpdateInventoryItem(id, updatedItem)
+	updatedItem, err = handler.service.UpdateInventoryItem(id, updatedItem)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -70,7 +83,14 @@ func (handler *InventoryHandler) UpdateInventoryItem(w http.ResponseWriter, r *h
 }
 
 func (handler *InventoryHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Request) {
-	err := handler.service.DeleteInventoryItem(r.PathValue("id"))
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid inventory ID"})
+		return
+	}
+
+	err = handler.service.DeleteInventoryItem(id)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

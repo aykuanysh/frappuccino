@@ -5,6 +5,7 @@ import (
 	"frappuccino/internal/service"
 	"frappuccino/models"
 	"net/http"
+	"strconv"
 )
 
 type OrderHandler struct {
@@ -42,9 +43,10 @@ func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) GetOrderByID(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if id == "" {
-		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid order ID"})
 		return
 	}
 
@@ -58,14 +60,20 @@ func (h *OrderHandler) GetOrderByID(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid order ID"})
+		return
+	}
+
 	var updatedOrder models.Order
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&updatedOrder); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
 		return
 	}
 
-	id := r.PathValue("id")
-	updatedOrder, err := h.service.UpdateOrder(id, updatedOrder)
+	updatedOrder, err = h.service.UpdateOrder(id, updatedOrder)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -75,13 +83,14 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if id == "" {
-		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid order ID"})
 		return
 	}
 
-	err := h.service.DeleteOrder(id)
+	err = h.service.DeleteOrder(id)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -91,9 +100,10 @@ func (h *OrderHandler) DeleteOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *OrderHandler) CloseOrder(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if id == "" {
-		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Order ID must not be empty"})
+	idStr := r.PathValue("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid order ID"})
 		return
 	}
 

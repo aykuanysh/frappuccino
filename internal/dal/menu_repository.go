@@ -13,20 +13,23 @@ func NewMenuRepo(db *sql.DB) *MenuRepoPostgres {
 	return &MenuRepoPostgres{db: db}
 }
 
-func (r *MenuRepoPostgres) CreateMenuItem(itemID, name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
+func (r *MenuRepoPostgres) CreateMenuItem(name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(`INSERT INTO menu_items (product_id, name, description, price) VALUES ($1, $2, $3, $4)`, itemID, name, description, price)
+	var id int
+	err = tx.QueryRow(`INSERT INTO menu_items (name, description, price) VALUES ($1, $2, $3) RETURNING id`,
+		name, description, price).Scan(&id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
 	for _, ing := range ingredients {
-		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (product_id, ingredient_id, quantity) VALUES ($1, $2, $3)`, itemID, ing.IngredientID, ing.Quantity)
+		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, quantity) VALUES ($1, $2, $3)`,
+			id, ing.IngredientID, ing.Quantity)
 		if err != nil {
 			return models.MenuItem{}, err
 		}
@@ -37,7 +40,7 @@ func (r *MenuRepoPostgres) CreateMenuItem(itemID, name, description string, pric
 	}
 
 	return models.MenuItem{
-		ID:          itemID,
+		ID:          id,
 		Name:        name,
 		Description: description,
 		Price:       price,
@@ -46,7 +49,7 @@ func (r *MenuRepoPostgres) CreateMenuItem(itemID, name, description string, pric
 }
 
 func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
-	rows, err := r.db.Query(`SELECT product_id, name, description, price FROM menu_items`)
+	rows, err := r.db.Query(`SELECT id, name, description, price FROM menu_items`)
 	if err != nil {
 		return nil, err
 	}
@@ -59,8 +62,7 @@ func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
 			return nil, err
 		}
 
-		// загружаем ингредиенты
-		ingRows, err := r.db.Query(`SELECT ingredient_id, quantity FROM menu_item_ingredients WHERE product_id = $1`, item.ID)
+		ingRows, err := r.db.Query(`SELECT inventory_id, quantity FROM menu_item_ingredients WHERE menu_item_id = $1`, item.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -79,15 +81,15 @@ func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
 	return items, nil
 }
 
-func (r *MenuRepoPostgres) GetMenuItemByID(id string) (models.MenuItem, error) {
+func (r *MenuRepoPostgres) GetMenuItemByID(id int) (models.MenuItem, error) {
 	var item models.MenuItem
-	err := r.db.QueryRow(`SELECT product_id, name, description, price FROM menu_items WHERE product_id = $1`, id).
+	err := r.db.QueryRow(`SELECT id, name, description, price FROM menu_items WHERE id = $1`, id).
 		Scan(&item.ID, &item.Name, &item.Description, &item.Price)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
-	rows, err := r.db.Query(`SELECT ingredient_id, quantity FROM menu_item_ingredients WHERE product_id = $1`, id)
+	rows, err := r.db.Query(`SELECT inventory_id, quantity FROM menu_item_ingredients WHERE menu_item_id = $1`, id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
@@ -104,25 +106,27 @@ func (r *MenuRepoPostgres) GetMenuItemByID(id string) (models.MenuItem, error) {
 	return item, nil
 }
 
-func (r *MenuRepoPostgres) UpdateMenuItem(id string, updated models.MenuItem) (models.MenuItem, error) {
+func (r *MenuRepoPostgres) UpdateMenuItem(id int, updated models.MenuItem) (models.MenuItem, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(`UPDATE menu_items SET name = $1, description = $2, price = $3 WHERE product_id = $4`, updated.Name, updated.Description, updated.Price, id)
+	_, err = tx.Exec(`UPDATE menu_items SET name = $1, description = $2, price = $3 WHERE id = $4`,
+		updated.Name, updated.Description, updated.Price, id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
-	_, err = tx.Exec(`DELETE FROM menu_item_ingredients WHERE product_id = $1`, id)
+	_, err = tx.Exec(`DELETE FROM menu_item_ingredients WHERE menu_item_id = $1`, id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
 	for _, ing := range updated.Ingredients {
-		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (product_id, ingredient_id, quantity) VALUES ($1, $2, $3)`, id, ing.IngredientID, ing.Quantity)
+		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, quantity) VALUES ($1, $2, $3)`,
+			id, ing.IngredientID, ing.Quantity)
 		if err != nil {
 			return models.MenuItem{}, err
 		}
@@ -132,10 +136,11 @@ func (r *MenuRepoPostgres) UpdateMenuItem(id string, updated models.MenuItem) (m
 		return models.MenuItem{}, err
 	}
 
+	updated.ID = id
 	return updated, nil
 }
 
-func (r *MenuRepoPostgres) DeleteMenuItem(id string) error {
-	_, err := r.db.Exec(`DELETE FROM menu_items WHERE product_id = $1`, id)
+func (r *MenuRepoPostgres) DeleteMenuItem(id int) error {
+	_, err := r.db.Exec(`DELETE FROM menu_items WHERE id = $1`, id)
 	return err
 }
