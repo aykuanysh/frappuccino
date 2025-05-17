@@ -1,8 +1,7 @@
-
 -- ENUM Types
 CREATE TYPE order_status AS ENUM ('PENDING', 'CANCELED', 'CLOSED');
-CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'ml', 'unit');
-CREATE TYPE transaction_type AS ENUM ('initial_stock', 'purchase', 'waste', 'adjustment');
+CREATE TYPE inventory_unit AS ENUM ('G', 'KG', 'ML', 'L', 'UNIT', 'PACK', 'BOTTLE', 'CAN');
+CREATE TYPE transaction_type AS ENUM ('INITIAL_STOCK', 'PURCHASE', 'RETURN', 'SALE', 'WASTE', 'ADJUSTMENT');
 
 -- Tables
 CREATE TABLE orders (
@@ -56,10 +55,10 @@ CREATE TABLE inventory (
 
 CREATE TABLE inventory_transactions (
     id SERIAL PRIMARY KEY,
-    inventory_id INTEGER REFERENCES inventory(inventory_id),
+    inventory_id INTEGER REFERENCES inventory(inventory_id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL,
     transaction_type transaction_type NOT NULL,
-    updated_at TIMESTAMP NOT NULL DEFAULT now()
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE order_status_history (
