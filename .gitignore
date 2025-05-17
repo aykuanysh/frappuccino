@@ -10,5 +10,6 @@ data/
 
 # IDE files
 .idea/
+.vscode/
 .repomix
 repomix-output.txt
