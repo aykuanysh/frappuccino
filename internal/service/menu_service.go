@@ -5,6 +5,7 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/models"
 	"log/slog"
+	"strings"
 )
 
 type MenuService struct {
@@ -141,4 +142,18 @@ func validateMenuItemInput(name string, price float64, ingredients []models.Menu
 		}
 	}
 	return nil
+}
+
+func (s *MenuService) Search(q string, filter string, minPrice, maxPrice float64) (models.SearchResultMenu, error) {
+	// Строка поиска, разбиваем на несколько слов для полнотекстового поиска
+	queries := strings.Fields(q)
+	searchQuery := "%" + strings.Join(queries, "%") + "%"
+
+	// Выполняем поиск через репозиторий
+	menuItemsResults, err := s.Search(searchQuery, filter, minPrice, maxPrice)
+	if err != nil {
+		return models.SearchResultMenu{}, err
+	}
+
+	return menuItemsResults, nil
 }

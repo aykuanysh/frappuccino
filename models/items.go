@@ -69,3 +69,26 @@ type InventoryTransaction struct {
 	TransactionType string    `json:"transaction_type"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
+
+type SearchResultMenu struct {
+	// Для результатов поиска по меню
+	MenuID          int     `json:"menu_id"`
+	MenuName        string  `json:"menu_name"`
+	MenuDescription string  `json:"menu_description"`
+	MenuPrice       float64 `json:"menu_price"`
+}
+
+type SearchResultOrder struct {
+	// Для результатов поиска по заказам
+	OrderID           int      `json:"order_id"`
+	OrderCustomerName string   `json:"order_customer_name"`
+	OrderItems        []string `json:"order_items"`
+	OrderTotal        float64  `json:"order_total"`
+	RelevanceOrder    float64  `json:"relevance_order"`
+}
+
+type SearchResults struct {
+	MenuItems    []SearchResultMenu  `json:"menu_items"`
+	Orders       []SearchResultOrder `json:"orders"`
+	TotalMatches int                 `json:"total_matches"`
+}

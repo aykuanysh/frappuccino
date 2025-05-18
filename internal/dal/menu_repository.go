@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"frappuccino/models"
+	"strings"
 
 	"github.com/lib/pq"
 )
@@ -14,6 +15,10 @@ type MenuRepoPostgres struct {
 
 func NewMenuRepo(db *sql.DB) *MenuRepoPostgres {
 	return &MenuRepoPostgres{db: db}
+}
+
+func (r *MenuRepoPostgres) DB() *sql.DB {
+	return r.db
 }
 
 func (r *MenuRepoPostgres) CreateMenuItem(name, description, category string, tags, allergens []string, price float64, metadata map[string]interface{}, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
@@ -186,4 +191,46 @@ func (r *MenuRepoPostgres) UpdateMenuItem(id int, updated models.MenuItem) (mode
 func (r *MenuRepoPostgres) DeleteMenuItem(id int) error {
 	_, err := r.db.Exec(`DELETE FROM menu_items WHERE id = $1`, id)
 	return err
+}
+
+func (r *MenuRepoPostgres) Search(q, filter string, minPrice, maxPrice float64) ([]models.SearchResultMenu, error) {
+	// Разделяем строку поиска на отдельные слова
+	queries := strings.Fields(q)
+	searchQuery := "%" + strings.Join(queries, "%") + "%"
+
+	// Формируем базовый запрос для полнотекстового поиска
+	var query string
+	if filter == "menu" {
+		// Поиск только по меню
+		query = `
+			SELECT 
+				mi.id AS menu_id,
+				mi.name AS menu_name,
+				mi.description AS menu_description,
+				mi.price AS menu_price
+			FROM menu_items mi
+			WHERE 
+				mi.name LIKE $1
+				OR mi.description LIKE $1
+				AND mi.price BETWEEN $2 AND $3;
+	`
+	}
+
+	// Выполнение запроса
+	rows, err := r.db.Query(query, searchQuery, minPrice, maxPrice)
+	if err != nil {
+		return nil, err
+	}
+
+	var results []models.SearchResultMenu
+	for rows.Next() {
+		var result models.SearchResultMenu
+		if err := rows.Scan(
+			&result.MenuID, &result.MenuName, &result.MenuDescription, &result.MenuPrice,
+		); err != nil {
+			return nil, err
+		}
+		results = append(results, result)
+	}
+	return results, nil
 }

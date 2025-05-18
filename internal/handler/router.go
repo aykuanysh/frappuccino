@@ -49,6 +49,8 @@ func RegisterRoutes(mux *http.ServeMux, db *sql.DB) {
 
 	mux.HandleFunc("GET /reports/total-sales", reportHandler.getTotalSales)
 	mux.HandleFunc("GET /reports/popular-items", reportHandler.getPopularMenuItems)
+
+	mux.HandleFunc("GET /reports/search", reportHandler.Search)
 }
 
 func jsonResponse(w http.ResponseWriter, status int, data interface{}) {

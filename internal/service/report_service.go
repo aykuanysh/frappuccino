@@ -3,7 +3,10 @@ package service
 import (
 	"fmt"
 	"frappuccino/internal/dal"
+	"frappuccino/models"
+	"log"
 	"log/slog"
+	"strings"
 )
 
 type ReportService struct {
@@ -61,4 +64,52 @@ func (service *ReportService) GetPopularMenuItems() (map[string]int, error) {
 
 func (s *ReportService) GetNumberOfOrderedItems(startDate, endDate string) (map[string]int, error) {
 	return s.orderRepo.GetOrderedItemCounts(startDate, endDate)
+}
+
+func (s *ReportService) Search(q string, filter string, minPrice, maxPrice float64) (models.SearchResults, error) {
+	// Строка поиска, разбиваем на несколько слов для полнотекстового поиска
+	queries := strings.Fields(q)
+	searchQuery := "%" + strings.Join(queries, "%") + "%"
+
+	// Если фильтр пустой или "all", ищем по всем данным (заказы и меню)
+
+	log.Printf("Received Search request with parameters: q=%s, filter=%s, minPrice=%v, maxPrice=%v", q, filter, minPrice, maxPrice)
+
+	// Переменные для хранения результатов поиска
+	var ordersResults []models.SearchResultOrder
+	var menuItemsResults []models.SearchResultMenu
+
+	// Поиск в заказах и меню через репозитории
+	if filter == "orders" {
+		var err error
+		log.Printf("Received Search request with parameters: q=%s, filter=%s, minPrice=%v, maxPrice=%v", q, filter, minPrice, maxPrice)
+
+		ordersResults, err = s.orderRepo.Search(searchQuery, filter, minPrice, maxPrice)
+		if err != nil {
+			log.Printf("Servise during search: %v", err)
+
+			return models.SearchResults{}, err
+		}
+	}
+
+	if filter == "menu" {
+		var err error
+		log.Printf("Received SUKA request with parameters: q=%s, filter=%s, minPrice=%v, maxPrice=%v", q, filter, minPrice, maxPrice)
+
+		menuItemsResults, err = s.menuRepo.Search(searchQuery, filter, minPrice, maxPrice)
+		if err != nil {
+			log.Printf("SERVIce during search: %v", err)
+
+			return models.SearchResults{}, err
+		}
+	}
+
+	// Формируем результат
+	result := models.SearchResults{
+		Orders:       ordersResults,
+		MenuItems:    menuItemsResults,
+		TotalMatches: len(ordersResults) + len(menuItemsResults),
+	}
+
+	return result, nil
 }

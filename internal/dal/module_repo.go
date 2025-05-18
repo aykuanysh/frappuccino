@@ -19,6 +19,7 @@ type MenuRepository interface {
 	GetMenuItemByID(id int) (models.MenuItem, error)
 	UpdateMenuItem(id int, updated models.MenuItem) (models.MenuItem, error)
 	DeleteMenuItem(id int) error
+	Search(q, filter string, minPrice, maxPrice float64) ([]models.SearchResultMenu, error)
 }
 
 type OrderRepository interface {
@@ -29,4 +30,5 @@ type OrderRepository interface {
 	DeleteOrder(orderID int) error
 	CloseOrder(orderID int) (models.Order, error)
 	GetOrderedItemCounts(startDate, endDate string) (map[string]int, error)
+	Search(q, filter string, minPrice, maxPrice float64) ([]models.SearchResultOrder, error)
 }

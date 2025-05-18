@@ -4,7 +4,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"frappuccino/models"
+	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type OrderRepoPostgres struct {
@@ -230,4 +233,55 @@ func (r *OrderRepoPostgres) GetOrderedItemCounts(startDate, endDate string) (map
 	}
 
 	return counts, nil
+}
+
+func (r *OrderRepoPostgres) DB() *sql.DB {
+	return r.db
+}
+
+func (r *OrderRepoPostgres) Search(q, filter string, minPrice, maxPrice float64) ([]models.SearchResultOrder, error) {
+	// Разделяем строку поиска на отдельные слова
+	queries := strings.Fields(q)
+	searchQuery := "%" + strings.Join(queries, "%") + "%"
+
+	// Формируем базовый запрос для полнотекстового поиска
+	var query string
+	if filter == "orders" {
+		// Поиск только по заказам
+		query = `
+		SELECT 
+			o.order_id AS order_id,
+			o.customer_name AS order_customer_name,
+			array_agg(mi.name) AS order_items,
+			SUM(mi.price * oi.quantity) AS order_total,
+			ts_rank_cd(to_tsvector(o.customer_name), query) AS relevance_order
+		FROM orders o
+		JOIN order_items oi ON o.order_id = oi.order_id
+		JOIN menu_items mi ON oi.menu_item_id = mi.id,
+		to_tsquery($1) AS query
+		WHERE 
+			o.customer_name ILIKE $2
+		GROUP BY o.order_id
+		HAVING SUM(mi.price * oi.quantity) BETWEEN $3 AND $4
+		ORDER BY relevance_order DESC;
+	`
+	}
+
+	// Выполнение запроса
+	rows, err := r.db.Query(query, searchQuery, minPrice, maxPrice)
+	if err != nil {
+		return nil, err
+	}
+
+	var results []models.SearchResultOrder
+	for rows.Next() {
+		var result models.SearchResultOrder
+		if err := rows.Scan(
+			&result.OrderID, &result.OrderCustomerName, pq.Array(&result.OrderItems), &result.OrderTotal, &result.RelevanceOrder,
+		); err != nil {
+			return nil, err // Возвращаем ошибку, если не удаётся отсканировать
+		}
+		results = append(results, result)
+	}
+	return results, nil
 }

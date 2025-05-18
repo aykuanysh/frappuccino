@@ -29,6 +29,7 @@ type MenuServiceInterface interface {
 	GetMenuItem(id int) (models.MenuItem, error)
 	UpdateMenuItem(id int, item models.MenuItem) (models.MenuItem, error)
 	DeleteMenuItem(id int) error
+	Search(q string, filter string, minPrice, maxPrice float64) (models.SearchResultMenu, error)
 }
 
 type OrderServiceInterface interface {
@@ -38,10 +39,14 @@ type OrderServiceInterface interface {
 	UpdateOrder(orderID int, updatedOrder models.Order) (models.Order, error)
 	DeleteOrder(orderID int) error
 	CloseOrder(orderID int) (models.Order, error)
+
+	// Добавляем метод для полнотекстового поиска
+	Search(q string, filter string, minPrice, maxPrice float64) ([]models.SearchResultOrder, error)
 }
 
 type ReportServiceInterface interface {
 	GetTotalSales() (float64, error)
 	GetPopularMenuItems() (map[string]int, error)
 	GetNumberOfOrderedItems(startDate, endDate string) (map[string]int, error)
+	Search(q string, filter string, minPrice, maxPrice float64) (models.SearchResults, error)
 }
