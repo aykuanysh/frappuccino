@@ -1,6 +1,9 @@
 package service
 
-import "frappuccino/models"
+import (
+	"frappuccino/models"
+	"time"
+)
 
 type InventoryServiceInterface interface {
 	CreateInventoryItem(newItem models.InventoryItem) (models.InventoryItem, error)
@@ -29,12 +32,12 @@ type MenuServiceInterface interface {
 }
 
 type OrderServiceInterface interface {
-	CreateOrder(customerName string, items []models.OrderItem) (models.Order, error)
+	CreateOrder(customerName string, status string, createdAt time.Time, items []models.OrderItem) (models.Order, error)
 	GetAllOrders() ([]models.Order, error)
-	GetOrderByID(orderID string) (models.Order, error)
-	UpdateOrder(orderID string, updatedOrder models.Order) (models.Order, error)
-	DeleteOrder(orderID string) error
-	CloseOrder(orderID string) (models.Order, error)
+	GetOrderByID(orderID int) (models.Order, error)
+	UpdateOrder(orderID int, updatedOrder models.Order) (models.Order, error)
+	DeleteOrder(orderID int) error
+	CloseOrder(orderID int) (models.Order, error)
 }
 
 type ReportServiceInterface interface {

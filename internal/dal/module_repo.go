@@ -1,6 +1,9 @@
 package dal
 
-import "frappuccino/models"
+import (
+	"frappuccino/models"
+	"time"
+)
 
 type InventoryRepository interface {
 	CreateInventoryItem(name string, quantity int, unit string) (models.InventoryItem, error)
@@ -19,7 +22,7 @@ type MenuRepository interface {
 }
 
 type OrderRepository interface {
-	CreateOrder(customerName, status, createdAt string, items []models.OrderItem) (models.Order, error)
+	CreateOrder(customerName string, status string, createdAt time.Time, items []models.OrderItem) (models.Order, error)
 	LoadOrders() ([]models.Order, error)
 	GetOrderByID(orderID int) (models.Order, error)
 	UpdateOrder(orderID int, updated models.Order) (models.Order, error)

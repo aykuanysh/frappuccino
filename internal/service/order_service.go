@@ -22,14 +22,14 @@ func NewOrderService(repo dal.OrderRepository, menuRepo dal.MenuRepository, inve
 	}
 }
 
-func (service *OrderService) CreateOrder(customerName string, items []models.OrderItem) (models.Order, error) {
+func (s *OrderService) CreateOrder(customerName, status string, createdAt time.Time, items []models.OrderItem) (models.Order, error) {
 	if err := validateOrderInput(customerName, items); err != nil {
 		return models.Order{}, err
 	}
 
 	menuItems := make(map[int]models.MenuItem)
 	for _, item := range items {
-		menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
+		menuItem, err := s.menuRepo.GetMenuItemByID(item.ProductID)
 		if err != nil {
 			slog.Error("Menu item not found", "product_id", item.ProductID)
 			return models.Order{}, fmt.Errorf("menu item with ID %d not found", item.ProductID)
@@ -37,6 +37,7 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		menuItems[item.ProductID] = menuItem
 	}
 
+	// Проверка и подготовка ингредиентов
 	requiredIngredients := make(map[int]int)
 	for _, item := range items {
 		menuItem := menuItems[item.ProductID]
@@ -46,104 +47,94 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 	}
 
 	for ingredientID, requiredQty := range requiredIngredients {
-		inventoryItem, err := service.inventoryRepo.GetInventoryItemByID(ingredientID)
+		inventoryItem, err := s.inventoryRepo.GetInventoryItemByID(ingredientID)
 		if err != nil {
-			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredientID)
+			slog.Error("Ingredient not found", "ingredient_id", ingredientID)
 			return models.Order{}, fmt.Errorf("ingredient with ID %d not found", ingredientID)
 		}
 		if inventoryItem.Quantity < requiredQty {
-			slog.Error("Not enough inventory", "ingredient_id", ingredientID, "required", requiredQty, "available", inventoryItem.Quantity)
+			slog.Error("Insufficient inventory", "ingredient_id", ingredientID, "required", requiredQty, "available", inventoryItem.Quantity)
 			return models.Order{}, fmt.Errorf("not enough stock for ingredient %d", ingredientID)
 		}
 	}
 
+	// Обновление остатков
 	for ingredientID, requiredQty := range requiredIngredients {
-		inventoryItem, _ := service.inventoryRepo.GetInventoryItemByID(ingredientID)
+		inventoryItem, _ := s.inventoryRepo.GetInventoryItemByID(ingredientID)
 		inventoryItem.Quantity -= requiredQty
-		_, err := service.inventoryRepo.UpdateInventoryItem(ingredientID, inventoryItem)
-		if err != nil {
+		if _, err := s.inventoryRepo.UpdateInventoryItem(ingredientID, inventoryItem); err != nil {
 			slog.Error("Failed to update inventory", "ingredient_id", ingredientID, "error", err)
 			return models.Order{}, fmt.Errorf("failed to update inventory item: %w", err)
 		}
 	}
 
-	createdAt := time.Now().Format("2006-01-02 15:04:05")
-
-	var totalAmount float64
-	for _, item := range items {
+	// Установка цен и кастомизаций в OrderItem
+	for i, item := range items {
 		menuItem := menuItems[item.ProductID]
-		totalAmount += menuItem.Price * float64(item.Quantity)
+		items[i].PriceAtOrder = menuItem.Price
+		// items[i].Customization = map[string]interface{}{} // если нужно по умолчанию
 	}
 
-	newOrder, err := service.repo.CreateOrder(customerName, "OPEN", createdAt, totalAmount, items)
+	order, err := s.repo.CreateOrder(customerName, status, createdAt, items)
 	if err != nil {
 		slog.Error("Failed to create order", "error", err)
 		return models.Order{}, fmt.Errorf("failed to create order: %w", err)
 	}
 
-	slog.Info("Order created successfully", "order_id", newOrder.ID, "customer_name", customerName)
-	return newOrder, nil
+	slog.Info("Order created successfully", "order_id", order.ID)
+	return order, nil
 }
 
-func (service *OrderService) GetAllOrders() ([]models.Order, error) {
-	orders, err := service.repo.LoadOrders()
+func (s *OrderService) GetAllOrders() ([]models.Order, error) {
+	orders, err := s.repo.LoadOrders()
 	if err != nil {
 		slog.Error("Failed to load orders", "error", err)
 		return nil, fmt.Errorf("failed to load orders: %w", err)
 	}
-
 	return orders, nil
 }
 
-func (service *OrderService) GetOrderByID(orderID int) (models.Order, error) {
-	order, err := service.repo.GetOrderByID(orderID)
+func (s *OrderService) GetOrderByID(orderID int) (models.Order, error) {
+	order, err := s.repo.GetOrderByID(orderID)
 	if err != nil {
 		slog.Error("Failed to get order", "order_id", orderID, "error", err)
 		return models.Order{}, fmt.Errorf("failed to get order with ID %d: %w", orderID, err)
 	}
-
 	return order, nil
 }
 
-func (service *OrderService) UpdateOrder(orderID int, updatedOrder models.Order) (models.Order, error) {
-	if err := validateOrderInput(updatedOrder.CustomerName, updatedOrder.Items); err != nil {
+func (s *OrderService) UpdateOrder(orderID int, updated models.Order) (models.Order, error) {
+	if err := validateOrderInput(updated.CustomerName, updated.Items); err != nil {
 		return models.Order{}, err
 	}
 
-	_, err := service.repo.GetOrderByID(orderID)
+	_, err := s.repo.GetOrderByID(orderID)
 	if err != nil {
 		slog.Error("Order not found for update", "order_id", orderID)
 		return models.Order{}, fmt.Errorf("order with ID %d not found", orderID)
 	}
 
-	for _, item := range updatedOrder.Items {
-		_, err := service.menuRepo.GetMenuItemByID(item.ProductID)
-		if err != nil {
-			slog.Error("Menu item not found", "product_id", item.ProductID)
-			return models.Order{}, fmt.Errorf("menu item with ID %d not found", item.ProductID)
-		}
-	}
+	// Можно также пересчитать PriceAtOrder тут, если нужно.
 
-	updatedOrder.ID = orderID
-	updatedItem, err := service.repo.UpdateOrder(orderID, updatedOrder)
+	updated.ID = orderID
+	updatedOrder, err := s.repo.UpdateOrder(orderID, updated)
 	if err != nil {
 		slog.Error("Failed to update order", "order_id", orderID, "error", err)
 		return models.Order{}, fmt.Errorf("failed to update order: %w", err)
 	}
 
 	slog.Info("Order updated", "order_id", orderID)
-	return updatedItem, nil
+	return updatedOrder, nil
 }
 
-func (service *OrderService) DeleteOrder(orderID int) error {
-	_, err := service.repo.GetOrderByID(orderID)
+func (s *OrderService) DeleteOrder(orderID int) error {
+	_, err := s.repo.GetOrderByID(orderID)
 	if err != nil {
-		slog.Error("Order not found for deletion", "order_id", orderID, "error", err)
+		slog.Error("Order not found for deletion", "order_id", orderID)
 		return fmt.Errorf("order with ID %d not found", orderID)
 	}
 
-	err = service.repo.DeleteOrder(orderID)
-	if err != nil {
+	if err := s.repo.DeleteOrder(orderID); err != nil {
 		slog.Error("Failed to delete order", "order_id", orderID, "error", err)
 		return fmt.Errorf("failed to delete order: %w", err)
 	}
@@ -152,22 +143,22 @@ func (service *OrderService) DeleteOrder(orderID int) error {
 	return nil
 }
 
-func (service *OrderService) CloseOrder(orderID int) (models.Order, error) {
-	order, err := service.repo.GetOrderByID(orderID)
+func (s *OrderService) CloseOrder(orderID int) (models.Order, error) {
+	order, err := s.repo.GetOrderByID(orderID)
 	if err != nil {
 		slog.Error("Order not found for closing", "order_id", orderID, "error", err)
 		return models.Order{}, fmt.Errorf("order with ID %d not found", orderID)
 	}
 
 	order.Status = "CLOSED"
-	updatedOrder, err := service.repo.UpdateOrder(orderID, order)
+	updated, err := s.repo.UpdateOrder(orderID, order)
 	if err != nil {
 		slog.Error("Failed to close order", "order_id", orderID, "error", err)
 		return models.Order{}, fmt.Errorf("failed to close order: %w", err)
 	}
 
 	slog.Info("Order closed", "order_id", orderID)
-	return updatedOrder, nil
+	return updated, nil
 }
 
 func validateOrderInput(customerName string, items []models.OrderItem) error {

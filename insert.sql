@@ -232,4 +232,26 @@ INSERT INTO price_history VALUES
 (9, 9, 2.66, 6.7, '2025-05-17T07:01:34.009968'),
 (10, 10, 3.66, 7.85, '2025-05-17T07:01:34.009968');
 
+-- Заказы
+SELECT setval('orders_order_id_seq', (SELECT MAX(order_id) FROM orders));
+
+-- Позиции заказов
+SELECT setval('order_items_id_seq', (SELECT MAX(id) FROM order_items));
+
+-- Меню
+SELECT setval('menu_items_id_seq', (SELECT MAX(id) FROM menu_items));
+
+-- Инвентарь
+SELECT setval('inventory_inventory_id_seq', (SELECT MAX(inventory_id) FROM inventory));
+
+-- История статусов заказов
+SELECT setval('order_status_history_id_seq', (SELECT MAX(id) FROM order_status_history));
+
+-- История цен
+SELECT setval('price_history_id_seq', (SELECT MAX(id) FROM price_history));
+
+-- Транзакции инвентаря
+SELECT setval('inventory_transactions_id_seq', (SELECT MAX(id) FROM inventory_transactions));
+
+
 COMMIT;

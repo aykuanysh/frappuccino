@@ -2,7 +2,9 @@ package dal
 
 import (
 	"database/sql"
+	"encoding/json"
 	"frappuccino/models"
+	"time"
 )
 
 type OrderRepoPostgres struct {
@@ -13,23 +15,41 @@ func NewOrderRepo(db *sql.DB) *OrderRepoPostgres {
 	return &OrderRepoPostgres{db: db}
 }
 
-func (r *OrderRepoPostgres) CreateOrder(customerName, status, createdAt string, items []models.OrderItem) (models.Order, error) {
+func (r *OrderRepoPostgres) CreateOrder(customerName, status string, createdAt time.Time, items []models.OrderItem) (models.Order, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return models.Order{}, err
 	}
 	defer tx.Rollback()
 
+	var totalAmount float64
+	for _, item := range items {
+		totalAmount += item.PriceAtOrder * float64(item.Quantity)
+	}
+
 	var orderID int
-	err = tx.QueryRow(`INSERT INTO orders (customer_name, status, created_at) VALUES ($1, $2, $3) RETURNING order_id`,
-		customerName, status, createdAt).Scan(&orderID)
+	var actualCreatedAt, updatedAt time.Time
+
+	err = tx.QueryRow(`
+		INSERT INTO orders (customer_name, status, total_amount, created_at)
+		VALUES ($1, $2, $3, $4)
+		RETURNING order_id, created_at, updated_at`,
+		customerName, status, totalAmount, createdAt,
+	).Scan(&orderID, &actualCreatedAt, &updatedAt)
 	if err != nil {
 		return models.Order{}, err
 	}
 
 	for _, item := range items {
-		_, err := tx.Exec(`INSERT INTO order_items (order_id, menu_item_id, quantity) VALUES ($1, $2, $3)`,
-			orderID, item.ProductID, item.Quantity)
+		customJSON, err := json.Marshal(item.Customization)
+		if err != nil {
+			return models.Order{}, err
+		}
+
+		_, err = tx.Exec(`
+			INSERT INTO order_items (order_id, menu_item_id, quantity, price_at_order, customization)
+			VALUES ($1, $2, $3, $4, $5)`,
+			orderID, item.ProductID, item.Quantity, item.PriceAtOrder, customJSON)
 		if err != nil {
 			return models.Order{}, err
 		}
@@ -43,13 +63,15 @@ func (r *OrderRepoPostgres) CreateOrder(customerName, status, createdAt string, 
 		ID:           orderID,
 		CustomerName: customerName,
 		Status:       status,
-		CreatedAt:    createdAt,
+		TotalAmount:  totalAmount,
+		CreatedAt:    actualCreatedAt,
+		UpdatedAt:    updatedAt,
 		Items:        items,
 	}, nil
 }
 
 func (r *OrderRepoPostgres) LoadOrders() ([]models.Order, error) {
-	rows, err := r.db.Query(`SELECT order_id, customer_name, status, created_at FROM orders`)
+	rows, err := r.db.Query(`SELECT order_id, customer_name, status, total_amount, created_at, updated_at FROM orders`)
 	if err != nil {
 		return nil, err
 	}
@@ -58,23 +80,26 @@ func (r *OrderRepoPostgres) LoadOrders() ([]models.Order, error) {
 	var orders []models.Order
 	for rows.Next() {
 		var o models.Order
-		if err := rows.Scan(&o.ID, &o.CustomerName, &o.Status, &o.CreatedAt); err != nil {
+		if err := rows.Scan(&o.ID, &o.CustomerName, &o.Status, &o.TotalAmount, &o.CreatedAt, &o.UpdatedAt); err != nil {
 			return nil, err
 		}
 
-		itemRows, err := r.db.Query(`SELECT menu_item_id, quantity FROM order_items WHERE order_id = $1`, o.ID)
+		itemRows, err := r.db.Query(`SELECT menu_item_id, quantity, price_at_order, customization FROM order_items WHERE order_id = $1`, o.ID)
 		if err != nil {
 			return nil, err
 		}
-		defer itemRows.Close()
 
 		for itemRows.Next() {
 			var item models.OrderItem
-			if err := itemRows.Scan(&item.ProductID, &item.Quantity); err != nil {
+			var customizationJSON []byte
+			if err := itemRows.Scan(&item.ProductID, &item.Quantity, &item.PriceAtOrder, &customizationJSON); err != nil {
+				itemRows.Close()
 				return nil, err
 			}
+			_ = json.Unmarshal(customizationJSON, &item.Customization)
 			o.Items = append(o.Items, item)
 		}
+		itemRows.Close()
 
 		orders = append(orders, o)
 	}
@@ -83,13 +108,17 @@ func (r *OrderRepoPostgres) LoadOrders() ([]models.Order, error) {
 
 func (r *OrderRepoPostgres) GetOrderByID(orderID int) (models.Order, error) {
 	var o models.Order
-	err := r.db.QueryRow(`SELECT order_id, customer_name, status, created_at FROM orders WHERE order_id = $1`, orderID).
-		Scan(&o.ID, &o.CustomerName, &o.Status, &o.CreatedAt)
+	err := r.db.QueryRow(`
+		SELECT order_id, customer_name, status, total_amount, created_at, updated_at
+		FROM orders WHERE order_id = $1`, orderID).
+		Scan(&o.ID, &o.CustomerName, &o.Status, &o.TotalAmount, &o.CreatedAt, &o.UpdatedAt)
 	if err != nil {
 		return models.Order{}, err
 	}
 
-	rows, err := r.db.Query(`SELECT menu_item_id, quantity FROM order_items WHERE order_id = $1`, orderID)
+	rows, err := r.db.Query(`
+		SELECT menu_item_id, quantity, price_at_order, customization
+		FROM order_items WHERE order_id = $1`, orderID)
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -97,9 +126,11 @@ func (r *OrderRepoPostgres) GetOrderByID(orderID int) (models.Order, error) {
 
 	for rows.Next() {
 		var item models.OrderItem
-		if err := rows.Scan(&item.ProductID, &item.Quantity); err != nil {
+		var customizationJSON []byte
+		if err := rows.Scan(&item.ProductID, &item.Quantity, &item.PriceAtOrder, &customizationJSON); err != nil {
 			return models.Order{}, err
 		}
+		_ = json.Unmarshal(customizationJSON, &item.Customization)
 		o.Items = append(o.Items, item)
 	}
 
@@ -113,8 +144,16 @@ func (r *OrderRepoPostgres) UpdateOrder(orderID int, updated models.Order) (mode
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(`UPDATE orders SET customer_name = $1, status = $2, created_at = $3 WHERE order_id = $4`,
-		updated.CustomerName, updated.Status, updated.CreatedAt, orderID)
+	var totalAmount float64
+	for _, item := range updated.Items {
+		totalAmount += item.PriceAtOrder * float64(item.Quantity)
+	}
+
+	_, err = tx.Exec(`
+		UPDATE orders
+		SET customer_name = $1, status = $2, created_at = $3, total_amount = $4, updated_at = CURRENT_TIMESTAMP
+		WHERE order_id = $5`,
+		updated.CustomerName, updated.Status, updated.CreatedAt, totalAmount, orderID)
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -125,8 +164,15 @@ func (r *OrderRepoPostgres) UpdateOrder(orderID int, updated models.Order) (mode
 	}
 
 	for _, item := range updated.Items {
-		_, err := tx.Exec(`INSERT INTO order_items (order_id, menu_item_id, quantity) VALUES ($1, $2, $3)`,
-			orderID, item.ProductID, item.Quantity)
+		customJSON, err := json.Marshal(item.Customization)
+		if err != nil {
+			return models.Order{}, err
+		}
+
+		_, err = tx.Exec(`
+			INSERT INTO order_items (order_id, menu_item_id, quantity, price_at_order, customization)
+			VALUES ($1, $2, $3, $4, $5)`,
+			orderID, item.ProductID, item.Quantity, item.PriceAtOrder, customJSON)
 		if err != nil {
 			return models.Order{}, err
 		}
@@ -137,6 +183,8 @@ func (r *OrderRepoPostgres) UpdateOrder(orderID int, updated models.Order) (mode
 	}
 
 	updated.ID = orderID
+	updated.TotalAmount = totalAmount
+	updated.UpdatedAt = time.Now()
 	return updated, nil
 }
 
@@ -146,7 +194,7 @@ func (r *OrderRepoPostgres) DeleteOrder(orderID int) error {
 }
 
 func (r *OrderRepoPostgres) CloseOrder(orderID int) (models.Order, error) {
-	_, err := r.db.Exec(`UPDATE orders SET status = 'CLOSED' WHERE order_id = $1`, orderID)
+	_, err := r.db.Exec(`UPDATE orders SET status = 'CLOSED', updated_at = CURRENT_TIMESTAMP WHERE order_id = $1`, orderID)
 	if err != nil {
 		return models.Order{}, err
 	}

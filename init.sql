@@ -185,3 +185,5 @@ CREATE INDEX idx_inventory_transactions_inventory_id ON inventory_transactions(i
 
 -- For filtering by transaction type (e.g., SALE, ADJUSTMENT)
 CREATE INDEX idx_inventory_transactions_type ON inventory_transactions(transaction_type);
+
+

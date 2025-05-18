@@ -6,6 +6,7 @@ import (
 	"frappuccino/models"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 type OrderHandler struct {
@@ -17,19 +18,30 @@ func newOrderHandler(service *service.OrderService) *OrderHandler {
 }
 
 func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
-	var newOrder models.Order
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&newOrder); err != nil {
+	var req struct {
+		CustomerName string             `json:"customer_name"`
+		Status       string             `json:"status"`
+		CreatedAt    time.Time          `json:"created_at"`
+		Items        []models.OrderItem `json:"items"`
+	}
+
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
 		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
 		return
 	}
 
-	createdOrder, err := h.service.CreateOrder(newOrder.CustomerName, newOrder.Items)
+	// Автоматически ставим текущую дату, если не указана
+	if req.CreatedAt.IsZero() {
+		req.CreatedAt = time.Now()
+	}
+
+	order, err := h.service.CreateOrder(req.CustomerName, req.Status, req.CreatedAt, req.Items)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	jsonResponse(w, http.StatusCreated, createdOrder)
+	jsonResponse(w, http.StatusCreated, order)
 }
 
 func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
