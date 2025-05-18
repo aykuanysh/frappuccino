@@ -3,7 +3,7 @@ package dal
 import "frappuccino/models"
 
 type InventoryRepository interface {
-	CreateInventoryItem(name string, quantity float64, unit string) (models.InventoryItem, error)
+	CreateInventoryItem(name string, quantity int, unit string) (models.InventoryItem, error)
 	LoadInventory() ([]models.InventoryItem, error)
 	GetInventoryItemByID(itemID int) (models.InventoryItem, error)
 	UpdateInventoryItem(itemID int, updatedInventoryItem models.InventoryItem) (models.InventoryItem, error)
@@ -11,7 +11,7 @@ type InventoryRepository interface {
 }
 
 type MenuRepository interface {
-	CreateMenuItem(name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error)
+	CreateMenuItem(name, description, category string, tags, allergens []string, price float64, metadata map[string]interface{}, ingredients []models.MenuItemIngredient) (models.MenuItem, error)
 	LoadMenuItems() ([]models.MenuItem, error)
 	GetMenuItemByID(id int) (models.MenuItem, error)
 	UpdateMenuItem(id int, updated models.MenuItem) (models.MenuItem, error)

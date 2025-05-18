@@ -19,20 +19,39 @@ func NewMenuService(menuRepo dal.MenuRepository, inventoryRepo dal.InventoryRepo
 	}
 }
 
-func (service *MenuService) CreateMenuItem(newItem models.MenuItem) (models.MenuItem, error) {
-	if err := validateMenuItemInput(newItem); err != nil {
+// Новый метод: соответствует интерфейсу MenuServiceInterface
+func (s *MenuService) CreateMenuItem(
+	name string,
+	description string,
+	category string,
+	tags []string,
+	allergens []string,
+	price float64,
+	metadata map[string]interface{},
+	ingredients []models.MenuItemIngredient,
+) (models.MenuItem, error) {
+	if err := validateMenuItemInput(name, price, ingredients); err != nil {
 		return models.MenuItem{}, err
 	}
 
-	for _, ingredient := range newItem.Ingredients {
-		_, err := service.inventoryRepo.GetInventoryItemByID(ingredient.IngredientID)
+	for _, ingredient := range ingredients {
+		_, err := s.inventoryRepo.GetInventoryItemByID(ingredient.IngredientID)
 		if err != nil {
 			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredient.IngredientID)
 			return models.MenuItem{}, fmt.Errorf("ingredient with ID %d not found in inventory", ingredient.IngredientID)
 		}
 	}
 
-	newItem, err := service.menuRepo.CreateMenuItem(newItem.Name, newItem.Description, newItem.Price, newItem.Ingredients)
+	newItem, err := s.menuRepo.CreateMenuItem(
+		name,
+		description,
+		category,
+		tags,
+		allergens,
+		price,
+		metadata,
+		ingredients,
+	)
 	if err != nil {
 		slog.Error("Failed to create menu item", "error", err)
 		return models.MenuItem{}, fmt.Errorf("failed to create menu item: %w", err)
@@ -42,8 +61,8 @@ func (service *MenuService) CreateMenuItem(newItem models.MenuItem) (models.Menu
 	return newItem, nil
 }
 
-func (service *MenuService) GetAllMenuItems() ([]models.MenuItem, error) {
-	menuItems, err := service.menuRepo.LoadMenuItems()
+func (s *MenuService) GetAllMenuItems() ([]models.MenuItem, error) {
+	menuItems, err := s.menuRepo.LoadMenuItems()
 	if err != nil {
 		slog.Error("Failed to load menu items", "error", err)
 		return nil, fmt.Errorf("failed to load menu items: %w", err)
@@ -51,8 +70,8 @@ func (service *MenuService) GetAllMenuItems() ([]models.MenuItem, error) {
 	return menuItems, nil
 }
 
-func (service *MenuService) GetMenuItem(itemID int) (models.MenuItem, error) {
-	item, err := service.menuRepo.GetMenuItemByID(itemID)
+func (s *MenuService) GetMenuItem(itemID int) (models.MenuItem, error) {
+	item, err := s.menuRepo.GetMenuItemByID(itemID)
 	if err != nil {
 		slog.Error("Failed to get menu item", "menu_item_id", itemID, "error", err)
 		return models.MenuItem{}, fmt.Errorf("failed to get menu item with ID %d: %w", itemID, err)
@@ -60,27 +79,26 @@ func (service *MenuService) GetMenuItem(itemID int) (models.MenuItem, error) {
 	return item, nil
 }
 
-func (service *MenuService) UpdateMenuItem(itemID int, updatedMenuItem models.MenuItem) (models.MenuItem, error) {
-	if err := validateMenuItemInput(updatedMenuItem); err != nil {
+func (s *MenuService) UpdateMenuItem(itemID int, updatedMenuItem models.MenuItem) (models.MenuItem, error) {
+	if err := validateMenuItemInput(updatedMenuItem.Name, updatedMenuItem.Price, updatedMenuItem.Ingredients); err != nil {
 		return models.MenuItem{}, err
 	}
 
-	existingItem, err := service.menuRepo.GetMenuItemByID(itemID)
+	_, err := s.menuRepo.GetMenuItemByID(itemID)
 	if err != nil {
 		slog.Error("Menu item not found for update", "menu_item_id", itemID)
 		return models.MenuItem{}, fmt.Errorf("menu item with ID %d not found", itemID)
 	}
 
 	for _, ingredient := range updatedMenuItem.Ingredients {
-		_, err := service.inventoryRepo.GetInventoryItemByID(ingredient.IngredientID)
+		_, err := s.inventoryRepo.GetInventoryItemByID(ingredient.IngredientID)
 		if err != nil {
 			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredient.IngredientID)
 			return models.MenuItem{}, fmt.Errorf("ingredient with ID %d not found in inventory", ingredient.IngredientID)
 		}
 	}
 
-	updatedMenuItem.ID = existingItem.ID
-	updatedItem, err := service.menuRepo.UpdateMenuItem(itemID, updatedMenuItem)
+	updatedItem, err := s.menuRepo.UpdateMenuItem(itemID, updatedMenuItem)
 	if err != nil {
 		slog.Error("Failed to update menu item", "menu_item_id", itemID, "error", err)
 		return models.MenuItem{}, fmt.Errorf("failed to update menu item: %w", err)
@@ -90,14 +108,14 @@ func (service *MenuService) UpdateMenuItem(itemID int, updatedMenuItem models.Me
 	return updatedItem, nil
 }
 
-func (service *MenuService) DeleteMenuItem(itemID int) error {
-	_, err := service.menuRepo.GetMenuItemByID(itemID)
+func (s *MenuService) DeleteMenuItem(itemID int) error {
+	_, err := s.menuRepo.GetMenuItemByID(itemID)
 	if err != nil {
 		slog.Error("Menu item not found for deletion", "menu_item_id", itemID, "error", err)
 		return fmt.Errorf("menu item with ID %d not found", itemID)
 	}
 
-	err = service.menuRepo.DeleteMenuItem(itemID)
+	err = s.menuRepo.DeleteMenuItem(itemID)
 	if err != nil {
 		slog.Error("Failed to delete menu item", "menu_item_id", itemID, "error", err)
 		return fmt.Errorf("failed to delete menu item: %w", err)
@@ -107,17 +125,17 @@ func (service *MenuService) DeleteMenuItem(itemID int) error {
 	return nil
 }
 
-func validateMenuItemInput(item models.MenuItem) error {
-	if item.Name == "" {
+func validateMenuItemInput(name string, price float64, ingredients []models.MenuItemIngredient) error {
+	if name == "" {
 		return fmt.Errorf("menu item name must not be empty")
 	}
-	if item.Price <= 0 {
+	if price <= 0 {
 		return fmt.Errorf("price must be greater than zero")
 	}
-	if len(item.Ingredients) == 0 {
+	if len(ingredients) == 0 {
 		return fmt.Errorf("menu item must contain at least one ingredient")
 	}
-	for _, ing := range item.Ingredients {
+	for _, ing := range ingredients {
 		if ing.IngredientID <= 0 || ing.Quantity <= 0 {
 			return fmt.Errorf("invalid ingredient: ID and quantity must be valid")
 		}

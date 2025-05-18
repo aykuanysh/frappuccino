@@ -16,33 +16,42 @@ func newMenuHandler(service service.MenuServiceInterface) *MenuHandler {
 	return &MenuHandler{service: service}
 }
 
-func (handler *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
+func (h *MenuHandler) CreateMenuItem(w http.ResponseWriter, r *http.Request) {
 	var newMenuItem models.MenuItem
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&newMenuItem); err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
 		return
 	}
 
-	newMenuItem, err := handler.service.CreateMenuItem(newMenuItem)
+	newMenuItem, err := h.service.CreateMenuItem(
+		newMenuItem.Name,
+		newMenuItem.Description,
+		newMenuItem.Category,
+		newMenuItem.Tags,
+		newMenuItem.Allergens,
+		newMenuItem.Price,
+		newMenuItem.Metadata,
+		newMenuItem.Ingredients,
+	)
 	if err != nil {
 		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
-	jsonResponse(w, http.StatusOK, newMenuItem)
+	jsonResponse(w, http.StatusCreated, newMenuItem)
 }
 
-func (handler *MenuHandler) GetAllMenuItems(w http.ResponseWriter, r *http.Request) {
-	menuItems, err := handler.service.GetAllMenuItems()
+func (h *MenuHandler) GetAllMenuItems(w http.ResponseWriter, r *http.Request) {
+	menuItems, err := h.service.GetAllMenuItems()
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	jsonResponse(w, http.StatusOK, menuItems)
 }
 
-func (handler *MenuHandler) GetMenuItemByID(w http.ResponseWriter, r *http.Request) {
+func (h *MenuHandler) GetMenuItemByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
@@ -50,16 +59,16 @@ func (handler *MenuHandler) GetMenuItemByID(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	menuItem, err := handler.service.GetMenuItem(id)
+	menuItem, err := h.service.GetMenuItem(id)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	jsonResponse(w, http.StatusOK, menuItem)
 }
 
-func (handler *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
+func (h *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
@@ -69,20 +78,20 @@ func (handler *MenuHandler) UpdateMenuItem(w http.ResponseWriter, r *http.Reques
 
 	var updatedMenuItem models.MenuItem
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&updatedMenuItem); err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusBadRequest, map[string]string{"error": "Invalid request body"})
 		return
 	}
 
-	updatedMenuItem, err = handler.service.UpdateMenuItem(id, updatedMenuItem)
+	updatedMenuItem, err = h.service.UpdateMenuItem(id, updatedMenuItem)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 
 	jsonResponse(w, http.StatusOK, updatedMenuItem)
 }
 
-func (handler *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
+func (h *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
@@ -90,9 +99,9 @@ func (handler *MenuHandler) DeleteMenuItem(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	err = handler.service.DeleteMenuItem(id)
+	err = h.service.DeleteMenuItem(id)
 	if err != nil {
-		jsonResponse(w, http.StatusInternalServerError, err.Error())
+		jsonResponse(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
 

@@ -13,7 +13,7 @@ func NewInventoryRepo(db *sql.DB) *InventoryRepoPostgres {
 	return &InventoryRepoPostgres{db: db}
 }
 
-func (r *InventoryRepoPostgres) CreateInventoryItem(name string, quantity float64, unit string) (models.InventoryItem, error) {
+func (r *InventoryRepoPostgres) CreateInventoryItem(name string, quantity int, unit string) (models.InventoryItem, error) {
 	var id int
 	err := r.db.QueryRow(`
 		INSERT INTO inventory (name, quantity, unit)
@@ -61,7 +61,7 @@ func (r *InventoryRepoPostgres) GetInventoryItemByID(id int) (models.InventoryIt
 }
 
 func (r *InventoryRepoPostgres) UpdateInventoryItem(id int, item models.InventoryItem) (models.InventoryItem, error) {
-	_, err := r.db.Exec(`UPDATE inventory SET name = $1, quantity = $2, unit = $3 WHERE inventory_id = $4`,
+	_, err := r.db.Exec(`UPDATE inventory SET name = $1, quantity = $2, unit = $3, updated_at = CURRENT_TIMESTAMP WHERE inventory_id = $4`,
 		item.Name, item.Quantity, item.Unit, id)
 	if err != nil {
 		return models.InventoryItem{}, err

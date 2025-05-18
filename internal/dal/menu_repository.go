@@ -2,7 +2,10 @@ package dal
 
 import (
 	"database/sql"
+	"encoding/json"
 	"frappuccino/models"
+
+	"github.com/lib/pq"
 )
 
 type MenuRepoPostgres struct {
@@ -13,22 +16,30 @@ func NewMenuRepo(db *sql.DB) *MenuRepoPostgres {
 	return &MenuRepoPostgres{db: db}
 }
 
-func (r *MenuRepoPostgres) CreateMenuItem(name, description string, price float64, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
+func (r *MenuRepoPostgres) CreateMenuItem(name, description, category string, tags, allergens []string, price float64, metadata map[string]interface{}, ingredients []models.MenuItemIngredient) (models.MenuItem, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 	defer tx.Rollback()
 
+	metadataJSON, err := json.Marshal(metadata)
+	if err != nil {
+		return models.MenuItem{}, err
+	}
+
 	var id int
-	err = tx.QueryRow(`INSERT INTO menu_items (name, description, price) VALUES ($1, $2, $3) RETURNING id`,
-		name, description, price).Scan(&id)
+	err = tx.QueryRow(`
+		INSERT INTO menu_items (name, description, category, tags, allergens, price, metadata)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id`,
+		name, description, category, pq.StringArray(tags), pq.StringArray(allergens), price, metadataJSON).Scan(&id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
 	for _, ing := range ingredients {
-		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, quantity) VALUES ($1, $2, $3)`,
+		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, ingredient_amount) VALUES ($1, $2, $3)`,
 			id, ing.IngredientID, ing.Quantity)
 		if err != nil {
 			return models.MenuItem{}, err
@@ -43,13 +54,17 @@ func (r *MenuRepoPostgres) CreateMenuItem(name, description string, price float6
 		ID:          id,
 		Name:        name,
 		Description: description,
+		Category:    category,
+		Tags:        tags,
+		Allergens:   allergens,
 		Price:       price,
+		Metadata:    metadata,
 		Ingredients: ingredients,
 	}, nil
 }
 
 func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
-	rows, err := r.db.Query(`SELECT id, name, description, price FROM menu_items`)
+	rows, err := r.db.Query(`SELECT id, name, description, category, tags, allergens, price, metadata FROM menu_items`)
 	if err != nil {
 		return nil, err
 	}
@@ -58,14 +73,27 @@ func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
 	var items []models.MenuItem
 	for rows.Next() {
 		var item models.MenuItem
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Price); err != nil {
+		var tags, allergens []string
+		var metadataBytes []byte
+
+		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Category, pq.Array(&tags), pq.Array(&allergens), &item.Price, &metadataBytes); err != nil {
 			return nil, err
 		}
 
-		ingRows, err := r.db.Query(`SELECT inventory_id, quantity FROM menu_item_ingredients WHERE menu_item_id = $1`, item.ID)
+		item.Tags = tags
+		item.Allergens = allergens
+
+		if err := json.Unmarshal(metadataBytes, &item.Metadata); err != nil {
+			return nil, err
+		}
+
+		// Load ingredients
+		ingRows, err := r.db.Query(`SELECT inventory_id, ingredient_amount FROM menu_item_ingredients WHERE menu_item_id = $1`, item.ID)
 		if err != nil {
 			return nil, err
 		}
+		defer ingRows.Close()
+
 		for ingRows.Next() {
 			var ing models.MenuItemIngredient
 			if err := ingRows.Scan(&ing.IngredientID, &ing.Quantity); err != nil {
@@ -73,7 +101,6 @@ func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
 			}
 			item.Ingredients = append(item.Ingredients, ing)
 		}
-		ingRows.Close()
 
 		items = append(items, item)
 	}
@@ -83,13 +110,22 @@ func (r *MenuRepoPostgres) LoadMenuItems() ([]models.MenuItem, error) {
 
 func (r *MenuRepoPostgres) GetMenuItemByID(id int) (models.MenuItem, error) {
 	var item models.MenuItem
-	err := r.db.QueryRow(`SELECT id, name, description, price FROM menu_items WHERE id = $1`, id).
-		Scan(&item.ID, &item.Name, &item.Description, &item.Price)
+	var tags, allergens []string
+	var metadataBytes []byte
+
+	err := r.db.QueryRow(`SELECT id, name, description, category, tags, allergens, price, metadata FROM menu_items WHERE id = $1`, id).
+		Scan(&item.ID, &item.Name, &item.Description, &item.Category, pq.Array(&tags), pq.Array(&allergens), &item.Price, &metadataBytes)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
 
-	rows, err := r.db.Query(`SELECT inventory_id, quantity FROM menu_item_ingredients WHERE menu_item_id = $1`, id)
+	item.Tags = tags
+	item.Allergens = allergens
+	if err := json.Unmarshal(metadataBytes, &item.Metadata); err != nil {
+		return models.MenuItem{}, err
+	}
+
+	rows, err := r.db.Query(`SELECT inventory_id, ingredient_amount FROM menu_item_ingredients WHERE menu_item_id = $1`, id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
@@ -113,8 +149,15 @@ func (r *MenuRepoPostgres) UpdateMenuItem(id int, updated models.MenuItem) (mode
 	}
 	defer tx.Rollback()
 
-	_, err = tx.Exec(`UPDATE menu_items SET name = $1, description = $2, price = $3 WHERE id = $4`,
-		updated.Name, updated.Description, updated.Price, id)
+	metadataJSON, err := json.Marshal(updated.Metadata)
+	if err != nil {
+		return models.MenuItem{}, err
+	}
+
+	_, err = tx.Exec(`
+		UPDATE menu_items SET name = $1, description = $2, category = $3, tags = $4, allergens = $5, price = $6, metadata = $7, updated_at = CURRENT_TIMESTAMP
+		WHERE id = $8`,
+		updated.Name, updated.Description, updated.Category, pq.StringArray(updated.Tags), pq.StringArray(updated.Allergens), updated.Price, metadataJSON, id)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
@@ -125,7 +168,7 @@ func (r *MenuRepoPostgres) UpdateMenuItem(id int, updated models.MenuItem) (mode
 	}
 
 	for _, ing := range updated.Ingredients {
-		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, quantity) VALUES ($1, $2, $3)`,
+		_, err := tx.Exec(`INSERT INTO menu_item_ingredients (menu_item_id, inventory_id, ingredient_amount) VALUES ($1, $2, $3)`,
 			id, ing.IngredientID, ing.Quantity)
 		if err != nil {
 			return models.MenuItem{}, err

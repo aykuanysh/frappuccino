@@ -27,7 +27,6 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		return models.Order{}, err
 	}
 
-	// Validate that all ordered products exist in the menu
 	menuItems := make(map[int]models.MenuItem)
 	for _, item := range items {
 		menuItem, err := service.menuRepo.GetMenuItemByID(item.ProductID)
@@ -38,21 +37,19 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		menuItems[item.ProductID] = menuItem
 	}
 
-	// Calculate the required quantity of each ingredient
-	requiredIngredients := make(map[int]float64)
+	requiredIngredients := make(map[int]int)
 	for _, item := range items {
 		menuItem := menuItems[item.ProductID]
-		for _, ingredient := range menuItem.Ingredients {
-			requiredIngredients[ingredient.IngredientID] += ingredient.Quantity * float64(item.Quantity)
+		for _, ing := range menuItem.Ingredients {
+			requiredIngredients[ing.IngredientID] += int(ing.Quantity) * item.Quantity
 		}
 	}
 
-	// Check if there is enough stock for each ingredient
 	for ingredientID, requiredQty := range requiredIngredients {
 		inventoryItem, err := service.inventoryRepo.GetInventoryItemByID(ingredientID)
 		if err != nil {
 			slog.Error("Ingredient not found in inventory", "ingredient_id", ingredientID)
-			return models.Order{}, fmt.Errorf("ingredient with ID %d not found in inventory", ingredientID)
+			return models.Order{}, fmt.Errorf("ingredient with ID %d not found", ingredientID)
 		}
 		if inventoryItem.Quantity < requiredQty {
 			slog.Error("Not enough inventory", "ingredient_id", ingredientID, "required", requiredQty, "available", inventoryItem.Quantity)
@@ -60,7 +57,6 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		}
 	}
 
-	// Deduct ingredient quantities from inventory
 	for ingredientID, requiredQty := range requiredIngredients {
 		inventoryItem, _ := service.inventoryRepo.GetInventoryItemByID(ingredientID)
 		inventoryItem.Quantity -= requiredQty
@@ -71,9 +67,15 @@ func (service *OrderService) CreateOrder(customerName string, items []models.Ord
 		}
 	}
 
-	// Create the order
 	createdAt := time.Now().Format("2006-01-02 15:04:05")
-	newOrder, err := service.repo.CreateOrder(customerName, "OPEN", createdAt, items)
+
+	var totalAmount float64
+	for _, item := range items {
+		menuItem := menuItems[item.ProductID]
+		totalAmount += menuItem.Price * float64(item.Quantity)
+	}
+
+	newOrder, err := service.repo.CreateOrder(customerName, "OPEN", createdAt, totalAmount, items)
 	if err != nil {
 		slog.Error("Failed to create order", "error", err)
 		return models.Order{}, fmt.Errorf("failed to create order: %w", err)

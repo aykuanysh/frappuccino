@@ -11,11 +11,21 @@ type InventoryServiceInterface interface {
 }
 
 type MenuServiceInterface interface {
-	CreateMenuItem(models.MenuItem) (models.MenuItem, error)
+	CreateMenuItem(
+		name string,
+		description string,
+		category string,
+		tags []string,
+		allergens []string,
+		price float64,
+		metadata map[string]interface{},
+		ingredients []models.MenuItemIngredient,
+	) (models.MenuItem, error)
+
 	GetAllMenuItems() ([]models.MenuItem, error)
-	GetMenuItem(itemID int) (models.MenuItem, error)
-	UpdateMenuItem(itemID int, updated models.MenuItem) (models.MenuItem, error)
-	DeleteMenuItem(itemID int) error
+	GetMenuItem(id int) (models.MenuItem, error)
+	UpdateMenuItem(id int, item models.MenuItem) (models.MenuItem, error)
+	DeleteMenuItem(id int) error
 }
 
 type OrderServiceInterface interface {
