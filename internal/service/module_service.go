@@ -24,7 +24,6 @@ type MenuServiceInterface interface {
 		metadata map[string]interface{},
 		ingredients []models.MenuItemIngredient,
 	) (models.MenuItem, error)
-
 	GetAllMenuItems() ([]models.MenuItem, error)
 	GetMenuItem(id int) (models.MenuItem, error)
 	UpdateMenuItem(id int, item models.MenuItem) (models.MenuItem, error)
